@@ -4,51 +4,104 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
 <title>ALBIZIA · Catálogo dos sócios</title>
 <link rel="icon" href="/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap">
+<link rel="preconnect" href="https://pub-ef05dcaa721646b2b10c00c773f04beb.r2.dev" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/catalogo-socios/estilo.css">
 </head>
 <body>
 <header class="topo">
   <div class="topo-linha">
     <img class="marca" src="/logo/wordmark-black.png" alt="ALBIZIA">
-    <p class="subtitulo">Catálogo dos sócios</p>
+    <span class="selo">Catálogo dos sócios</span>
   </div>
   <nav class="colecoes" id="colecoes" aria-label="Coleções"></nav>
 </header>
 
 <main id="conteudo">
-  <section class="cabeca-cor">
-    <div>
+  <section class="hero" aria-labelledby="titulo-colecao">
+    <div class="hero-texto">
+      <p class="rotulo-secao">Coleção</p>
       <h1 id="titulo-colecao"></h1>
-      <div class="cores" id="cores" role="tablist" aria-label="Cores"></div>
+      <p class="resumo" id="resumo"></p>
+
+      <div class="hero-bloco">
+        <p class="rotulo-secao">Escolha a cor</p>
+        <div class="cores" id="cores" role="tablist" aria-label="Cores"></div>
+      </div>
+
+      <div class="hero-bloco">
+        <p class="rotulo-secao">Mostrar</p>
+        <div class="vistas" id="vistas" role="group" aria-label="Filtrar por foto"></div>
+      </div>
+
+      <a class="botao-baixar" id="baixar-zip" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" /></svg>
+        <span id="baixar-zip-texto">Baixar todas desta cor</span>
+      </a>
     </div>
-    <div class="acoes">
-      <div class="vistas" id="vistas" role="group" aria-label="Filtrar por foto"></div>
-      <a class="botao" id="baixar-zip" download>Baixar todas desta cor</a>
-    </div>
+    <button class="hero-foto" id="hero-foto" type="button" aria-label="Ampliar a foto de ambiente">
+      <img id="hero-img" alt="">
+      <span class="hero-legenda" id="hero-legenda"></span>
+    </button>
   </section>
-  <p class="resumo" id="resumo"></p>
+
+  <nav class="atalhos" id="atalhos" aria-label="Ir para a estampa"></nav>
   <div class="grade" id="grade"></div>
   <p class="carregando" id="carregando">Carregando o catálogo…</p>
 </main>
 
 <div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
   <div class="visor-barra">
-    <p class="visor-legenda" id="visor-legenda"></p>
-    <button class="visor-fechar" id="visor-fechar" aria-label="Fechar">×</button>
+    <div class="visor-titulo">
+      <p class="visor-legenda" id="visor-legenda"></p>
+      <p class="visor-info" id="visor-info"></p>
+    </div>
+    <button class="visor-fechar" id="visor-fechar" type="button" aria-label="Fechar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
   </div>
-  <div class="visor-palco">
-    <button class="visor-seta esq" id="visor-ant" aria-label="Foto anterior">‹</button>
-    <img id="visor-img" alt="">
-    <button class="visor-seta dir" id="visor-prox" aria-label="Próxima foto">›</button>
+
+  <div class="visor-palco" id="palco">
+    <img id="visor-img" alt="" draggable="false">
+    <span class="hd" id="hd" aria-live="polite"></span>
+    <button class="visor-seta esq" id="visor-ant" type="button" aria-label="Foto anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <button class="visor-seta dir" id="visor-prox" type="button" aria-label="Próxima foto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+    <div class="mapa" id="mapa" aria-hidden="true">
+      <img id="mapa-img" alt="" draggable="false">
+      <span class="mapa-janela" id="mapa-janela"></span>
+    </div>
+    <p class="dica" id="dica"></p>
   </div>
+
+  <div class="tira" id="tira" aria-label="Fotos desta cor"></div>
+
   <div class="visor-rodape">
-    <span class="visor-info" id="visor-info"></span>
-    <a class="botao claro" id="visor-baixar" download>Baixar em qualidade máxima</a>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button class="zoom-btn" id="zoom-menos" type="button" aria-label="Diminuir zoom">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <button class="zoom-lupa" id="zoom-lupa" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path id="lupa-mais" d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
+        <span id="zoom-nivel">Ampliar</span>
+      </button>
+      <button class="zoom-btn" id="zoom-mais" type="button" aria-label="Aumentar zoom">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+      </button>
+      <button class="zoom-btn texto" id="zoom-real" type="button" title="Ver cada pixel da foto">1:1</button>
+    </div>
+    <a class="botao-baixar claro" id="visor-baixar" download>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" /></svg>
+      <span>Baixar <span class="some-celular">em qualidade máxima</span></span>
+    </a>
   </div>
 </div>
 
