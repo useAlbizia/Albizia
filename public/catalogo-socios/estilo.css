@@ -1,0 +1,281 @@
+/* Catálogo dos sócios. Página à parte, sem nada da loja. Cores da marca. */
+:root {
+  --creme: #f2ede5;
+  --creme-2: #e9e2d6;
+  --taupe: #b9a98e;
+  --grafite: #55534e;
+  --preto: #121212;
+  --linha: rgba(18, 18, 18, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--creme);
+  color: var(--preto);
+  font-family: Montserrat, Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+button { font: inherit; color: inherit; }
+
+/* Topo fixo com a marca e as quatro coleções */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(242, 237, 229, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--linha);
+  padding: 14px 16px 0;
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+
+.topo-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.marca { height: 18px; width: auto; display: block; }
+
+.subtitulo {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--grafite);
+}
+
+.colecoes {
+  display: flex;
+  gap: 22px;
+  max-width: 1400px;
+  margin: 12px auto 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.colecoes::-webkit-scrollbar { display: none; }
+
+.colecoes button {
+  flex: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 6px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grafite);
+  cursor: pointer;
+}
+.colecoes button[aria-selected="true"] { color: var(--preto); border-color: var(--preto); font-weight: 500; }
+
+main { max-width: 1400px; margin: 0 auto; padding: 22px 16px 60px; }
+
+.cabeca-cor { display: flex; flex-direction: column; gap: 18px; }
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+}
+
+/* Bolinhas de cor */
+.cores { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cores button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cores button[aria-selected="true"] { border-color: var(--preto); background: #fff; }
+
+.bolinha {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.acoes { display: flex; flex-direction: column; gap: 12px; }
+
+.vistas { display: flex; flex-wrap: wrap; gap: 6px; }
+.vistas button {
+  padding: 6px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+.vistas button[aria-pressed="true"] { background: var(--preto); color: var(--creme); border-color: var(--preto); }
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 4px;
+  background: var(--preto);
+  color: var(--creme);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao.claro { background: var(--creme); color: var(--preto); }
+.botao small { text-transform: none; letter-spacing: 0; opacity: 0.75; }
+
+.resumo { margin: 18px 0 14px; font-size: 13px; color: var(--grafite); }
+
+/* Uma estampa por bloco, com as fotos lado a lado */
+.grade { display: flex; flex-direction: column; gap: 28px; }
+
+.estampa h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.estampa h2 span { color: var(--taupe); font-weight: 400; }
+
+.fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+.foto {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: var(--creme-2);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+.foto:hover img { transform: scale(1.03); }
+.foto .rotulo {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(242, 237, 229, 0.9);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* Filtro de uma vista só: grade de estampas mais densa */
+.grade.uma-vista { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 8px; }
+.grade.uma-vista .fotos { grid-template-columns: 1fr; }
+.grade.uma-vista .estampa h2 { font-size: 11px; margin-bottom: 6px; }
+
+.carregando { text-align: center; color: var(--grafite); font-size: 13px; }
+
+/* Visor de foto ampliada */
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: #0e0e0d;
+  color: var(--creme);
+}
+.visor[hidden] { display: none; }
+
+.visor-barra, .visor-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.visor-barra { padding-top: max(10px, env(safe-area-inset-top)); }
+.visor-rodape { flex-wrap: wrap; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+.visor-legenda { margin: 0; font-size: 13px; letter-spacing: 0.04em; }
+.visor-info { font-size: 12px; opacity: 0.7; }
+
+.visor-fechar {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: none;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visor-palco {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y pinch-zoom;
+}
+.visor-palco img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.visor-seta {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 64px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 34px;
+  cursor: pointer;
+}
+.visor-seta.esq { left: 0; }
+.visor-seta.dir { right: 0; }
+
+@media (min-width: 640px) {
+  .topo { padding: 18px 28px 0; }
+  .marca { height: 22px; }
+  main { padding: 30px 28px 80px; }
+  h1 { font-size: 28px; }
+  .fotos { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grade.uma-vista { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (min-width: 1024px) {
+  .cabeca-cor { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .acoes { align-items: flex-end; }
+  .grade.uma-vista { grid-template-columns: repeat(4, 1fr); }
+  .visor-seta { width: 64px; height: 96px; }
+}
+
+@media (min-width: 1300px) {
+  .grade.uma-vista { grid-template-columns: repeat(6, 1fr); }
+}

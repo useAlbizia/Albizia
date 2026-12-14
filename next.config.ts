@@ -29,6 +29,10 @@ const securityHeaders = [
   },
 ];
 
+// catalogosocios.usealbizia.com.br (e catalogosocios.localhost para testar).
+const CATALOGO_HOST = "catalogosocios\\..+";
+const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
 const nextConfig: NextConfig = {
   // Fotos de banner e produto: o painel já reduz a imagem no aparelho antes de
   // enviar, mas uma foto que o navegador não consiga reduzir ainda passa. O
@@ -42,7 +46,35 @@ const nextConfig: NextConfig = {
       : [],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Catálogo dos sócios: acesso só por link, fora do Google.
+      { source: "/catalogo-socios/:path*", headers: [noIndex] },
+      { source: "/:path*", has: [{ type: "host", value: CATALOGO_HOST }], headers: [noIndex] },
+    ];
+  },
+  // O catálogo dos sócios é uma página estática em public/catalogo-socios, sem
+  // cabeçalho, carrinho nem chat da loja. O subdomínio mostra só ela.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: [{ type: "host", value: CATALOGO_HOST }], destination: "/catalogo-socios/index.html" },
+        { source: "/catalogo-socios", destination: "/catalogo-socios/index.html" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async redirects() {
+    return [
+      // Qualquer outro endereço no subdomínio volta para o catálogo, em vez de abrir a loja.
+      {
+        source: "/:path((?!catalogo-socios/|logo/|icon\\.png).+)",
+        has: [{ type: "host", value: CATALOGO_HOST }],
+        destination: "/",
+        permanent: false,
+      },
+    ];
   },
 };
 

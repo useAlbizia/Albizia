@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>ALBIZIA · Catálogo dos sócios</title>
+<link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/catalogo-socios/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-linha">
+    <img class="marca" src="/logo/wordmark-black.png" alt="ALBIZIA">
+    <p class="subtitulo">Catálogo dos sócios</p>
+  </div>
+  <nav class="colecoes" id="colecoes" aria-label="Coleções"></nav>
+</header>
+
+<main id="conteudo">
+  <section class="cabeca-cor">
+    <div>
+      <h1 id="titulo-colecao"></h1>
+      <div class="cores" id="cores" role="tablist" aria-label="Cores"></div>
+    </div>
+    <div class="acoes">
+      <div class="vistas" id="vistas" role="group" aria-label="Filtrar por foto"></div>
+      <a class="botao" id="baixar-zip" download>Baixar todas desta cor</a>
+    </div>
+  </section>
+  <p class="resumo" id="resumo"></p>
+  <div class="grade" id="grade"></div>
+  <p class="carregando" id="carregando">Carregando o catálogo…</p>
+</main>
+
+<div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <div class="visor-barra">
+    <p class="visor-legenda" id="visor-legenda"></p>
+    <button class="visor-fechar" id="visor-fechar" aria-label="Fechar">×</button>
+  </div>
+  <div class="visor-palco">
+    <button class="visor-seta esq" id="visor-ant" aria-label="Foto anterior">‹</button>
+    <img id="visor-img" alt="">
+    <button class="visor-seta dir" id="visor-prox" aria-label="Próxima foto">›</button>
+  </div>
+  <div class="visor-rodape">
+    <span class="visor-info" id="visor-info"></span>
+    <a class="botao claro" id="visor-baixar" download>Baixar em qualidade máxima</a>
+  </div>
+</div>
+
+<script src="/catalogo-socios/app.js" defer></script>
+</body>
+</html>
