@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Catálogo dos sócios: acesso só por link, fora do Google.
       { source: "/catalogo-socios/:path*", headers: [noIndex] },
+      { source: "/selecao-inicial/:path*", headers: [noIndex] },
       { source: "/:path*", has: [{ type: "host", value: CATALOGO_HOST }], headers: [noIndex] },
     ];
   },
@@ -60,6 +61,8 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         { source: "/", has: [{ type: "host", value: CATALOGO_HOST }], destination: "/catalogo-socios/index.html" },
         { source: "/catalogo-socios", destination: "/catalogo-socios/index.html" },
+        // Só as posições escolhidas para começar, com sugestões para as costas.
+        { source: "/selecao-inicial", destination: "/selecao-inicial/index.html" },
       ],
       afterFiles: [],
       fallback: [],
