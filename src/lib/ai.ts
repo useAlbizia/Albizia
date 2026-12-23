@@ -169,7 +169,7 @@ export async function aiSearchProducts(query: string): Promise<string[] | null> 
     with: { collection: true, images: { limit: 1 } },
   });
   const catalog = rows
-    .filter((r) => r.images.length > 0)
+    .filter((r) => r.images.length > 0 && r.collection.active)
     .map((r) => ({
       slug: r.slug,
       nome: r.name,

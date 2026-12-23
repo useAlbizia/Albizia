@@ -65,7 +65,7 @@ async function montarConhecimento(): Promise<string> {
     await Promise.all([
       getSiteSettings(),
       getShippingConfig().catch(() => ({ flatCents: 0, freeThresholdCents: 0 })),
-      db.query.collections.findMany({ orderBy: (c, { asc }) => asc(c.sortOrder) }),
+      db.query.collections.findMany({ where: (c, { eq }) => eq(c.active, true), orderBy: (c, { asc }) => asc(c.sortOrder) }),
       db.query.products.findMany({
         where: (p, { eq }) => eq(p.active, true),
         with: { collection: true, images: { limit: 1 }, variants: true },
@@ -92,7 +92,10 @@ async function montarConhecimento(): Promise<string> {
 
   // Produto ativo sem foto não aparece na loja, então também não existe
   // para a assistente.
-  const visiveis = produtos.filter((p) => p.images.length > 0);
+  // Coleção desativada também some da loja.
+  const visiveis = produtos
+    .filter((p) => p.images.length > 0 && p.collection?.active)
+    .sort((a, b) => a.collection.sortOrder - b.collection.sortOrder || a.createdAt.getTime() - b.createdAt.getTime());
 
   const linhasProdutos = visiveis.map((p) => {
     const tams = [...p.variants].sort((a, b) => posTam(a.size) - posTam(b.size));
@@ -132,7 +135,8 @@ async function montarConhecimento(): Promise<string> {
 
   const linhasColecoes = colecoes.map((c) => {
     const n = visiveis.filter((p) => p.collectionId === c.id).length;
-    return `* ${c.name} (/colecoes/${c.slug}): ${c.tagline}. ${c.description} Tecido: ${c.fabric}. ${
+    // Coleção sem peça não aparece no site, então vai sem link.
+    return `* ${c.name}${n > 0 ? ` (/colecoes/${c.slug})` : ""}: ${c.tagline}. ${c.description} Tecido: ${c.fabric}. ${
       n > 0 ? `${n} peça(s) à venda.` : "Ainda sem peças à venda: novidades desta linha chegam em breve."
     }`;
   });
@@ -235,7 +239,7 @@ const FERRAMENTAS: Anthropic.Tool[] = [
         cep: { type: "string", description: "CEP com 8 dígitos, com ou sem hífen." },
         produto: {
           type: "string",
-          description: "Link da peça (ex.: /produto/camiseta-essential-preta). Opcional.",
+          description: "Link da peça (ex.: /produto/oversized-taupe). Opcional.",
         },
         quantidade: { type: "integer", description: "Quantidade de peças. Opcional, padrão 1." },
       },
@@ -402,7 +406,7 @@ Como conversar
 - Quando faltar uma informação para ajudar de verdade (tamanho, CEP, número do pedido), faça uma pergunta só, específica.
 - Lembre do que o cliente já disse na conversa (nome, tamanho, cidade, peça de interesse) e use isso sem pedir de novo.
 - Se o cliente estiver chateado, reconheça o problema com sinceridade antes de resolver.
-- Escreva texto puro: sem markdown, sem asteriscos, sem listas com símbolos, sem emojis. Para indicar uma página, escreva o caminho exatamente como está no conhecimento (ex.: /produto/camiseta-essential-preta), que ele vira link clicável.
+- Escreva texto puro: sem markdown, sem asteriscos, sem listas com símbolos, sem emojis. Para indicar uma página, escreva o caminho exatamente como está no conhecimento (ex.: /produto/oversized-taupe), que ele vira link clicável.
 - Valores sempre no formato R$ 219,00.
 
 Recomendações e tamanhos

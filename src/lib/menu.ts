@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "./db/client";
 import { collections, menuItems, products } from "./db/schema";
 
@@ -24,11 +24,20 @@ export type MenuEntry = {
  */
 async function vitrine(): Promise<{ produtos: Set<string>; colecoes: Set<string> }> {
   const [ps, cs] = await Promise.all([
-    db.select({ slug: products.slug }).from(products).where(eq(products.active, true)),
+    db
+      .select({ slug: products.slug })
+      .from(products)
+      .innerJoin(collections, eq(collections.id, products.collectionId))
+      .where(and(eq(products.active, true), eq(collections.active, true))),
     db
       .select({ slug: collections.slug })
       .from(collections)
-      .where(sql`exists (select 1 from ${products} p where p.collection_id = ${collections.id} and p.active)`),
+      .where(
+        and(
+          eq(collections.active, true),
+          sql`exists (select 1 from ${products} p where p.collection_id = ${collections.id} and p.active)`,
+        ),
+      ),
   ]);
   return { produtos: new Set(ps.map((p) => p.slug)), colecoes: new Set(cs.map((c) => c.slug)) };
 }

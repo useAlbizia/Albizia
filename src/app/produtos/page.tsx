@@ -74,11 +74,6 @@ export default async function ProdutosPage(props: PageProps<"/produtos">) {
             </option>
           ))}
         </select>
-        <select name="categoria" defaultValue={filters.category ?? ""} className={selectClass}>
-          <option value="">Todas as categorias</option>
-          <option value="camiseta">Camiseta</option>
-          <option value="moda-praia">Moda Praia</option>
-        </select>
         <select name="ordem" defaultValue={filters.sort} className={selectClass}>
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>

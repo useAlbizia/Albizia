@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getCollections, getCollection, getProductsByLine } from "@/lib/products";
 import { ProductCover } from "@/components/ProductImage";
 
+// Catálogo vem do painel: a página se atualiza sozinha em até 1 minuto.
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   const collections = await getCollections();
   return collections.map((c) => ({ linha: c.slug }));

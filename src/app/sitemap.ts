@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { getAllProductSlugs, getCollections } from "@/lib/products";
 import { LEGAL_SLUGS } from "@/lib/settings";
 
+// Catálogo vem do painel: a página se atualiza sozinha em até 1 minuto.
+export const revalidate = 60;
+
 const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

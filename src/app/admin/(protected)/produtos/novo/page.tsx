@@ -1,8 +1,8 @@
-import { getCollections } from "@/lib/products";
+import { getColecoesDoPainel } from "@/lib/products";
 import { NewProductForm } from "./NewProductForm";
 
 export default async function NovoProdutoPage() {
-  const collections = await getCollections();
+  const collections = await getColecoesDoPainel();
 
   return (
     <div>

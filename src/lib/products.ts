@@ -2,7 +2,12 @@ import { and, asc, eq, or, ilike } from "drizzle-orm";
 import { db } from "./db/client";
 import { collections as collectionsTable, products as productsTable } from "./db/schema";
 
-export type ProductLine = "essential" | "signature" | "studio" | "moda-praia";
+// Slug da coleção. Antes era uma lista fixa; agora a coleção é cadastro no
+// banco, e coleção nova entra sem mexer em código.
+export type ProductLine = string;
+
+// Peça só aparece na loja se ela E a coleção dela estiverem ativas.
+const naLoja = (r: { collection: { active: boolean } }) => r.collection.active;
 
 export type ProductVariant = { id: string; size: string; stock: number };
 export type ProductImage = { id: string; url: string; role: string | null; sortOrder: number };
@@ -67,7 +72,7 @@ function toProduct(row: {
   colorGroup: string | null;
   colorName: string;
   colorHex: string;
-  collection: { slug: string };
+  collection: { slug: string; active: boolean };
   variants: { id: string; size: string; stock: number }[];
   images: { id: string; url: string; role: string | null; sortOrder: number }[];
 }): Product {
@@ -76,7 +81,7 @@ function toProduct(row: {
     slug: row.slug,
     name: row.name,
     category: row.category,
-    line: row.collection.slug as ProductLine,
+    line: row.collection.slug,
     price: row.priceCents / 100,
     fabric: row.fabric,
     ncm: row.ncm ?? "",
@@ -97,13 +102,17 @@ export async function getColorSiblings(colorGroup: string | null): Promise<Color
     where: (p, { eq: eqOp, and }) =>
       and(eqOp(p.active, true), eqOp(p.colorGroup, colorGroup)),
     columns: { slug: true, colorName: true, colorHex: true, priceCents: true },
-    orderBy: (p, { asc: ascOp }) => ascOp(p.priceCents),
+    // Mesma ordem em que as cores foram cadastradas.
+    orderBy: (p, { asc: ascOp }) => [ascOp(p.priceCents), ascOp(p.createdAt)],
   });
   return rows.map((r) => ({ slug: r.slug, colorName: r.colorName, colorHex: r.colorHex }));
 }
 
 export async function getCollections(): Promise<CollectionInfo[]> {
+  // Só coleção ativa, e só a que tem peça à venda: coleção vazia não vira
+  // página vazia na loja.
   const rows = await db.query.collections.findMany({
+    where: eq(collectionsTable.active, true),
     orderBy: asc(collectionsTable.sortOrder),
     with: {
       products: {
@@ -113,13 +122,13 @@ export async function getCollections(): Promise<CollectionInfo[]> {
     },
   });
 
-  return rows.map((c) => {
+  return rows.filter((c) => c.products.some((p) => p.images.length > 0)).map((c) => {
     // Pick a representative photo: prefer a studio shot, else any image, from
     // the first product in the collection that has one.
     let coverUrl: string | undefined;
     for (const p of c.products) {
       if (!p.images.length) continue;
-      const studio = p.images.find((img) => img.role === "studio");
+      const studio = [...p.images].sort((a, b) => a.sortOrder - b.sortOrder).find((img) => img.role === "studio");
       coverUrl = (studio ?? p.images[0]).url;
       break;
     }
@@ -134,9 +143,27 @@ export async function getCollections(): Promise<CollectionInfo[]> {
   });
 }
 
+/**
+ * Coleções para os formulários de produto do painel: só as ativas (mesmo sem
+ * peça ainda, para dar para cadastrar a primeira) e, ao editar, também a da
+ * peça, para o formulário não trocar a coleção dela sem querer.
+ */
+export async function getColecoesDoPainel(incluirSlug?: string): Promise<CollectionInfo[]> {
+  const rows = await db.query.collections.findMany({ orderBy: asc(collectionsTable.sortOrder) });
+  return rows
+    .filter((c) => c.active || c.slug === incluirSlug)
+    .map((c) => ({
+      slug: c.slug,
+      name: c.active ? c.name : `${c.name} (desativada)`,
+      tagline: c.tagline,
+      description: c.description,
+      fabric: c.fabric,
+    }));
+}
+
 export async function getCollection(slug: string): Promise<CollectionInfo | undefined> {
   const row = await db.query.collections.findFirst({
-    where: eq(collectionsTable.slug, slug as ProductLine),
+    where: and(eq(collectionsTable.slug, slug), eq(collectionsTable.active, true)),
   });
   if (!row) return undefined;
   return {
@@ -150,7 +177,7 @@ export async function getCollection(slug: string): Promise<CollectionInfo | unde
 
 export async function getProductsByLine(line: ProductLine): Promise<Product[]> {
   const collection = await db.query.collections.findFirst({
-    where: eq(collectionsTable.slug, line),
+    where: and(eq(collectionsTable.slug, line), eq(collectionsTable.active, true)),
   });
   if (!collection) return [];
 
@@ -158,6 +185,7 @@ export async function getProductsByLine(line: ProductLine): Promise<Product[]> {
     where: (products, { eq: eqOp, and }) =>
       and(eqOp(products.active, true), eqOp(products.collectionId, collection.id)),
     with: { collection: true, variants: true, images: true },
+    orderBy: (p, { asc: ascOp }) => ascOp(p.createdAt),
   });
   // Never show a product without photos on the storefront.
   return rows.map(toProduct).filter((p) => p.images.length > 0);
@@ -171,7 +199,7 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
     where: and(eq(productsTable.slug, slug), eq(productsTable.active, true)),
     with: { collection: true, variants: true, images: true },
   });
-  if (!row) return undefined;
+  if (!row || !naLoja(row)) return undefined;
   return toProduct(row);
 }
 
@@ -188,7 +216,7 @@ export async function getFilteredProducts(filters: ProductFilters): Promise<Prod
   let collectionId: string | undefined;
   if (filters.line) {
     const c = await db.query.collections.findFirst({
-      where: eq(collectionsTable.slug, filters.line as ProductLine),
+      where: and(eq(collectionsTable.slug, filters.line), eq(collectionsTable.active, true)),
     });
     collectionId = c?.id;
     if (!collectionId) return [];
@@ -212,7 +240,7 @@ export async function getFilteredProducts(filters: ProductFilters): Promise<Prod
       return desc(p.createdAt);
     },
   });
-  return rows.map(toProduct).filter((p) => p.images.length > 0);
+  return rows.filter(naLoja).map(toProduct).filter((p) => p.images.length > 0);
 }
 
 // Products for a list of slugs, returned IN THAT ORDER (used by AI search to
@@ -223,7 +251,7 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
     where: (p, { and, eq, inArray }) => and(eq(p.active, true), inArray(p.slug, slugs)),
     with: { collection: true, variants: true, images: true },
   });
-  const bySlug = new Map(rows.map((r) => [r.slug, toProduct(r)]));
+  const bySlug = new Map(rows.filter(naLoja).map((r) => [r.slug, toProduct(r)]));
   return slugs
     .map((s) => bySlug.get(s))
     .filter((p): p is Product => !!p && p.images.length > 0);
@@ -233,17 +261,30 @@ export async function getAllProductSlugs(): Promise<string[]> {
   const rows = await db.query.products.findMany({
     where: eq(productsTable.active, true),
     columns: { slug: true },
+    with: { collection: { columns: { active: true } } },
   });
-  return rows.map((r) => r.slug);
+  return rows.filter(naLoja).map((r) => r.slug);
 }
 
-// Products that have at least one photo — used to showcase real pieces on
-// the home page. Falls back to any active product if none have photos yet.
+// Vitrine da home: peças com foto, misturando as coleções (uma de cada, na
+// ordem das coleções, e repete a volta), para a vitrine não mostrar uma só.
 export async function getFeaturedProducts(limit = 6): Promise<Product[]> {
   const rows = await db.query.products.findMany({
     where: eq(productsTable.active, true),
     with: { collection: true, variants: true, images: true },
+    orderBy: (p, { asc: ascOp }) => ascOp(p.createdAt),
   });
-  const withPhotos = rows.filter((r) => r.images.length > 0).map(toProduct);
-  return withPhotos.slice(0, limit);
+  const porColecao = new Map<string, { ordem: number; pecas: Product[] }>();
+  for (const r of rows) {
+    if (!naLoja(r) || r.images.length === 0) continue;
+    const g = porColecao.get(r.collection.slug) ?? { ordem: r.collection.sortOrder, pecas: [] };
+    g.pecas.push(toProduct(r));
+    porColecao.set(r.collection.slug, g);
+  }
+  const filas = [...porColecao.values()].sort((a, b) => a.ordem - b.ordem).map((g) => g.pecas);
+  const vitrine: Product[] = [];
+  for (let i = 0; vitrine.length < limit && filas.some((f) => i < f.length); i++) {
+    for (const f of filas) if (f[i] && vitrine.length < limit) vitrine.push(f[i]);
+  }
+  return vitrine;
 }

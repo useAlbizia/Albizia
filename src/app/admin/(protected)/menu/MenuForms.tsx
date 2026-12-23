@@ -112,7 +112,7 @@ export function MenuItemEditor({ item }: { item: Item }) {
         <form action={linkAction} className="flex flex-wrap items-end gap-2">
           <input name="columnTitle" placeholder="Coluna (ex: Coleções)" className={input} />
           <input name="label" placeholder="Rótulo do link" required className={input} />
-          <input name="href" placeholder="Link (ex: /colecoes/essential)" required className={`${input} min-w-[200px]`} />
+          <input name="href" placeholder="Link (ex: /colecoes/oversized)" required className={`${input} min-w-[200px]`} />
           <button disabled={linkPending} className="border border-content/40 px-4 py-2 text-[11px] uppercase tracking-[0.1em] transition-colors hover:border-content disabled:opacity-50">
             {linkPending ? "..." : "+ link"}
           </button>

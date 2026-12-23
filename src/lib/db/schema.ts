@@ -14,15 +14,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-// Fixed brand taxonomy — matches src/lib/products.ts ProductLine. Founders
-// don't manage collections themselves in v1, but products reference one.
-export const productLineEnum = pgEnum("product_line", [
-  "essential",
-  "signature",
-  "studio",
-  "moda-praia",
-]);
-
 export const orderStatusEnum = pgEnum("order_status", [
   "pending",
   "paid",
@@ -33,12 +24,15 @@ export const orderStatusEnum = pgEnum("order_status", [
 
 export const collections = pgTable("collections", {
   id: uuid("id").primaryKey().defaultRandom(),
-  slug: productLineEnum("slug").notNull().unique(),
+  // Texto livre (antes era lista fixa): coleção nova entra sem mexer em código.
+  slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
   tagline: text("tagline").notNull(),
   description: text("description").notNull(),
   fabric: text("fabric").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  // Coleção desativada some da loja inteira (vitrine, menu, filtros, chat).
+  active: boolean("active").notNull().default(true),
 });
 
 export const products = pgTable("products", {

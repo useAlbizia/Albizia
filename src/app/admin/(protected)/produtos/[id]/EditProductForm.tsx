@@ -241,7 +241,7 @@ export function EditProductForm({
           <input
             name="colorGroup"
             defaultValue={product.colorGroup ?? ""}
-            placeholder="Grupo (ex: essential-tee)"
+            placeholder="Grupo (ex: oversized)"
             className={inputClass}
             title="Produtos com o mesmo grupo aparecem como opções de cor"
           />

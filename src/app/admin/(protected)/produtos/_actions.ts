@@ -21,7 +21,7 @@ export async function aiGenerateDescription(input: {
   await requireAdmin();
   if (!input.name.trim()) return { error: "Preencha o nome do produto primeiro." };
   const collection = await db.query.collections.findFirst({
-    where: eq(collections.slug, input.collectionSlug as "essential"),
+    where: eq(collections.slug, input.collectionSlug),
   });
   return generateProductDescription({
     name: input.name,
@@ -111,7 +111,7 @@ export async function createProduct(
   const data = parsed.data;
 
   const collection = await db.query.collections.findFirst({
-    where: eq(collections.slug, data.collectionSlug as "essential"),
+    where: eq(collections.slug, data.collectionSlug),
   });
   if (!collection) {
     return { error: "Coleção inválida." };
@@ -189,7 +189,7 @@ export async function updateProduct(
   const data = parsed.data;
 
   const collection = await db.query.collections.findFirst({
-    where: eq(collections.slug, data.collectionSlug as "essential"),
+    where: eq(collections.slug, data.collectionSlug),
   });
   if (!collection) {
     return { error: "Coleção inválida." };

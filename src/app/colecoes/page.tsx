@@ -3,6 +3,9 @@ import { CollectionRow } from "@/components/CollectionRow";
 
 export const metadata = { title: "Coleções · ALBIZIA" };
 
+// Catálogo vem do painel: a página se atualiza sozinha em até 1 minuto.
+export const revalidate = 60;
+
 export default async function ColecoesPage() {
   const collections = await getCollections();
 

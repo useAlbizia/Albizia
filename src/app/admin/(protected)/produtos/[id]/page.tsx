@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { asc, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { products } from "@/lib/db/schema";
-import { getCollections } from "@/lib/products";
+import { getColecoesDoPainel } from "@/lib/products";
 import { fichaDoProduto, listarInsumos } from "@/lib/ficha";
 import { EditProductForm } from "./EditProductForm";
 import { VariantsEditor } from "./VariantsEditor";
@@ -14,12 +14,11 @@ import { guiaIdDoProduto, listarGuias } from "@/lib/guias";
 export default async function EditProdutoPage(props: PageProps<"/admin/produtos/[id]">) {
   const { id } = await props.params;
 
-  const [product, collections, ficha, insumos, outros, guias, guiaAtual] = await Promise.all([
+  const [product, ficha, insumos, outros, guias, guiaAtual] = await Promise.all([
     db.query.products.findFirst({
       where: eq(products.id, id),
       with: { collection: true, variants: true, images: true },
     }),
-    getCollections(),
     fichaDoProduto(id),
     listarInsumos(),
     db.select({ id: products.id, nome: products.name }).from(products).where(ne(products.id, id)).orderBy(asc(products.name)),
@@ -28,6 +27,7 @@ export default async function EditProdutoPage(props: PageProps<"/admin/produtos/
   ]);
 
   if (!product) notFound();
+  const collections = await getColecoesDoPainel(product.collection.slug);
 
   return (
     <div>
