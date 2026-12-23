@@ -5,6 +5,7 @@ import { banners } from "./db/schema";
 export type Banner = {
   id: string;
   imageUrl: string;
+  mobileImageUrl: string | null;
   title: string;
   subtitle: string;
   ctaLabel: string;
@@ -20,6 +21,7 @@ export async function getActiveBanners(): Promise<Banner[]> {
   return rows.map((b) => ({
     id: b.id,
     imageUrl: b.imageUrl,
+    mobileImageUrl: b.mobileImageUrl,
     title: b.title,
     subtitle: b.subtitle,
     ctaLabel: b.ctaLabel,

@@ -20,6 +20,7 @@ const file =
 type Banner = {
   id: string;
   imageUrl: string;
+  mobileImageUrl: string | null;
   title: string;
   subtitle: string;
   ctaLabel: string;
@@ -63,10 +64,18 @@ export function AddBannerForm() {
   return (
     <form ref={form} action={action} className="flex flex-col gap-3 border border-content/15 p-5">
       <p className="text-[11px] uppercase tracking-[0.2em] text-content/50">Novo banner</p>
-      <input type="file" name="image" accept="image/*" required className={file} onChange={(e) => void reduzirNoInput(e.currentTarget)} />
+      <label className="flex flex-col gap-1 text-[12px] text-content/70">
+        Foto do computador (deitada)
+        <input type="file" name="image" accept="image/*" required className={file} onChange={(e) => void reduzirNoInput(e.currentTarget)} />
+      </label>
+      <label className="flex flex-col gap-1 text-[12px] text-content/70">
+        Foto do celular (em pé, opcional)
+        <input type="file" name="imageMobile" accept="image/*" className={file} onChange={(e) => void reduzirNoInput(e.currentTarget)} />
+      </label>
       <p className="text-[12px] leading-relaxed text-content/65">
-        Tamanho ideal: <strong>1920 × 1080</strong> (deitada, 16:9). Foto em outro formato é cortada nesse tamanho,
-        mantendo o centro da imagem. Pode mandar a foto direto do celular: ela é reduzida antes de enviar.
+        Tamanho ideal: <strong>2560 × 1000</strong> no computador e <strong>1080 × 1440</strong> no celular. Foto em
+        outro formato é cortada: uma foto em pé no lugar da deitada mostra só o rosto, e a peça some. Sem a foto do
+        celular, ele usa um corte da deitada.
       </p>
       <Fields />
       <div className="flex items-center gap-4">
@@ -92,8 +101,12 @@ export function BannerEditor({ banner }: { banner: Banner }) {
         <div className="flex flex-wrap items-center gap-3">
           <input name="sortOrder" type="number" defaultValue={banner.sortOrder} className={`${input} w-24`} title="Ordem" />
           <label className={file}>
-            Trocar imagem
+            Trocar foto do computador
             <input type="file" name="image" accept="image/*" className="hidden" onChange={(e) => void reduzirNoInput(e.currentTarget)} />
+          </label>
+          <label className={file}>
+            {banner.mobileImageUrl ? "Trocar" : "Pôr"} foto do celular
+            <input type="file" name="imageMobile" accept="image/*" className="hidden" onChange={(e) => void reduzirNoInput(e.currentTarget)} />
           </label>
           <button disabled={pending} className="border border-content px-5 py-2 text-[12px] uppercase tracking-[0.15em] transition-colors hover:bg-content hover:text-surface disabled:opacity-50">
             {pending ? "Salvando..." : "Salvar"}

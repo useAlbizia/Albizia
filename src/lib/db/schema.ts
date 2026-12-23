@@ -334,6 +334,8 @@ export const reviews = pgTable("reviews", {
 export const banners = pgTable("banners", {
   id: uuid("id").primaryKey().defaultRandom(),
   imageUrl: text("image_url").notNull(),
+  // Foto em pé para o celular; sem ela, o celular usa um corte da deitada.
+  mobileImageUrl: text("mobile_image_url"),
   title: text("title").notNull().default(""),
   subtitle: text("subtitle").notNull().default(""),
   ctaLabel: text("cta_label").notNull().default(""),

@@ -16,12 +16,16 @@ function refresh() {
   revalidatePath("/admin/banners");
 }
 
+// As medidas são as proporções exatas do banner na home (ver HeroBanners).
+const TAMANHOS = { computador: [2560, 1000], celular: [1080, 1440] } as const;
+
 // Compresses an uploaded image to a wide hero JPEG and stores it in the
 // product-images bucket (banners/ folder), returning the public URL.
-async function uploadImage(file: File): Promise<string> {
+async function uploadImage(file: File, onde: keyof typeof TAMANHOS = "computador"): Promise<string> {
   const buf = Buffer.from(await file.arrayBuffer());
   const jpeg = await sharp(buf)
-    .resize(1920, 1080, { fit: "cover", position: "attention" })
+    .rotate()
+    .resize(TAMANHOS[onde][0], TAMANHOS[onde][1], { fit: "cover", position: "attention" })
     .jpeg({ quality: 82 })
     .toBuffer();
   const path = `banners/${randomUUID()}.jpg`;
@@ -52,9 +56,13 @@ export async function createBanner(_prev: BannerState, formData: FormData): Prom
   if (!(file instanceof File) || file.size === 0) return { error: "Envie uma imagem." };
   if (file.size > 10 * 1024 * 1024) return { error: "Imagem muito grande (máx. 10MB)." };
 
+  const fileCel = formData.get("imageMobile");
+
   let imageUrl: string;
+  let mobileImageUrl: string | null = null;
   try {
     imageUrl = await uploadImage(file);
+    if (fileCel instanceof File && fileCel.size > 0) mobileImageUrl = await uploadImage(fileCel, "celular");
   } catch {
     return { error: "Falha ao enviar a imagem. Tente novamente." };
   }
@@ -62,7 +70,7 @@ export async function createBanner(_prev: BannerState, formData: FormData): Prom
   const [{ max }] = await db
     .select({ max: sql<number>`coalesce(max(${banners.sortOrder}), -1)::int` })
     .from(banners);
-  await db.insert(banners).values({ imageUrl, ...fields(formData), sortOrder: (max ?? -1) + 1 });
+  await db.insert(banners).values({ imageUrl, mobileImageUrl, ...fields(formData), sortOrder: (max ?? -1) + 1 });
   await logAudit({ action: "banner.create", entity: "banner" });
   refresh();
   return { ok: true };
@@ -80,6 +88,14 @@ export async function updateBanner(id: string, _prev: BannerState, formData: For
       set.imageUrl = await uploadImage(file);
     } catch {
       return { error: "Falha ao enviar a nova imagem." };
+    }
+  }
+  const fileCel = formData.get("imageMobile");
+  if (fileCel instanceof File && fileCel.size > 0) {
+    try {
+      set.mobileImageUrl = await uploadImage(fileCel, "celular");
+    } catch {
+      return { error: "Falha ao enviar a foto do celular." };
     }
   }
   await db.update(banners).set(set).where(eq(banners.id, id));

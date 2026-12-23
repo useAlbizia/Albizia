@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import type { Banner } from "@/lib/banners";
@@ -16,10 +16,37 @@ const alignMap: Record<string, string> = {
 // Sombra só do lado do texto (embaixo, no celular): o texto fica legível e o
 // rosto e a peça continuam com a cor real.
 const sombraMap: Record<string, string> = {
-  left: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-linear-to-r sm:from-black/60 sm:via-black/20",
-  center: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-none sm:bg-black/25",
-  right: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-linear-to-l sm:from-black/60 sm:via-black/20",
+  left: "bg-linear-to-t from-black/80 via-transparent via-55% to-transparent md:bg-linear-to-r md:from-black/40 md:via-transparent",
+  center: "bg-linear-to-t from-black/80 via-transparent via-55% to-transparent md:bg-none md:bg-black/25",
+  right: "bg-linear-to-t from-black/80 via-transparent via-55% to-transparent md:bg-linear-to-l md:from-black/40 md:via-transparent",
 };
+
+// Duas fotos por banner: deitada no computador, em pé no celular. O <picture>
+// faz o navegador baixar só a que vai usar.
+function FotoBanner({ banner, primeira }: { banner: Banner; primeira: boolean }) {
+  const alt = banner.title || "ALBIZIA";
+  const grande = getImageProps({ src: banner.imageUrl, alt, width: 2560, height: 1000, sizes: "100vw" }).props;
+  const celular = getImageProps({
+    src: banner.mobileImageUrl ?? banner.imageUrl,
+    alt,
+    width: 1080,
+    height: 1440,
+    sizes: "100vw",
+  }).props;
+  return (
+    <picture>
+      <source media="(min-width: 768px)" srcSet={grande.srcSet} sizes="100vw" />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- o alt vem de getImageProps */}
+      <img
+        {...celular}
+        loading={primeira ? "eager" : "lazy"}
+        fetchPriority={primeira ? "high" : "auto"}
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+      />
+    </picture>
+  );
+}
 
 type Slide = { kind: "banner"; banner: Banner } | { kind: "marca" };
 
@@ -84,8 +111,10 @@ export function HeroBanners({
   const naMarca = s.kind === "marca";
 
   return (
+    // A altura segue a proporção da foto (2560x1000 no computador, 3:4 no
+    // celular). Com altura fixa em vh a foto era cortada e a peça sumia.
     <section
-      className="relative h-[68vh] min-h-[420px] w-full overflow-hidden bg-surface-soft"
+      className="relative aspect-[3/4] w-full md:aspect-[64/25] overflow-hidden bg-surface-soft"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       aria-roledescription="carrossel"
@@ -121,18 +150,10 @@ export function HeroBanners({
             <BrandSlide />
           ) : (
             <>
-              <Image
-                src={s.banner.imageUrl}
-                alt={s.banner.title || "ALBIZIA"}
-                fill
-                priority={i === 0}
-                sizes="100vw"
-                draggable={false}
-                className="pointer-events-none select-none object-cover"
-              />
+              <FotoBanner banner={s.banner} primeira={i === 0} />
               {(s.banner.title || s.banner.subtitle || s.banner.ctaLabel) && (
                 <div
-                  className={`absolute inset-0 flex flex-col justify-end gap-4 px-8 pb-14 sm:justify-center sm:px-16 sm:pb-0 ${sombraMap[s.banner.align] ?? sombraMap.center} ${alignMap[s.banner.align] ?? alignMap.center}`}
+                  className={`absolute inset-0 flex flex-col justify-end gap-4 px-8 pb-14 md:justify-center md:px-16 md:pb-0 ${sombraMap[s.banner.align] ?? sombraMap.center} ${alignMap[s.banner.align] ?? alignMap.center}`}
                 >
                   {s.banner.subtitle && (
                     <span className="text-[11px] uppercase tracking-[0.3em] text-white/80">
@@ -140,7 +161,7 @@ export function HeroBanners({
                     </span>
                   )}
                   {s.banner.title && (
-                    <h2 className="max-w-xl text-3xl font-light uppercase tracking-[0.1em] text-white sm:text-5xl">
+                    <h2 className={`text-3xl font-light uppercase leading-tight tracking-[0.1em] text-white md:text-[clamp(1.6rem,3vw,3.75rem)] ${s.banner.align === "center" ? "max-w-xl" : "md:max-w-[28vw]"}`}>
                       {s.banner.title}
                     </h2>
                   )}

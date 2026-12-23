@@ -4,6 +4,7 @@
  *   npx tsx scripts/trocar-catalogo.ts preparar   cria coleções e peças DESATIVADAS, envia as fotos e cria os tamanhos
  *   npx tsx scripts/trocar-catalogo.ts conferir   mostra o que está pronto e o que falta, sem mudar nada
  *   npx tsx scripts/trocar-catalogo.ts ativar     numa transação: liga o novo, desliga o antigo, troca o menu
+ *   npx tsx scripts/trocar-catalogo.ts banners    troca só as fotos dos banners da coleção
  *   npx tsx scripts/trocar-catalogo.ts voltar     desfaz o ativar (religa o antigo e devolve o menu)
  *
  * Pode rodar de novo sem duplicar nada: peça e coleção são achadas pelo
@@ -186,25 +187,39 @@ async function fotoDestaque(db: PoolClient): Promise<string | null> {
   return rows[0]?.url ?? null;
 }
 
-/** Banners da home, com as fotos das coleções (arquivos já em 1920 x 1080). */
+/** Banners da home, com as fotos das coleções (2560 x 1000, e 1080 x 1440 no celular). */
 const PASTA_BANNERS = "N:\\DadosAplicativos\\albizia-banners";
 const BANNERS = [
-  { arq: "banner-1-abertura.jpg", titulo: "Silence becomes style", sub: "Nova coleção", href: "/colecoes" },
-  { arq: "banner-2-egipcia.jpg", titulo: "Corte reto", sub: "Egípcia", href: "/colecoes/egipcia" },
-  { arq: "banner-3-oversized.jpg", titulo: "Mais espaço", sub: "Oversized", href: "/colecoes/oversized" },
-  { arq: "banner-4-manga-over.jpg", titulo: "Manga ampla", sub: "Peruana Manga Over", href: "/colecoes/manga-over" },
-  { arq: "banner-5-regata.jpg", titulo: "Sem mangas", sub: "Regata", href: "/colecoes/regata" },
+  { arq: "v2-1-abertura.jpg", titulo: "Silence becomes style", sub: "Nova coleção", href: "/colecoes" },
+  { arq: "v2-2-egipcia.jpg", titulo: "Corte reto", sub: "Egípcia", href: "/colecoes/egipcia" },
+  { arq: "v2-3-oversized.jpg", titulo: "Mais espaço", sub: "Oversized", href: "/colecoes/oversized" },
+  { arq: "v2-4-manga-over.jpg", titulo: "Manga ampla", sub: "Peruana Manga Over", href: "/colecoes/manga-over" },
+  { arq: "v2-5-regata.jpg", titulo: "Sem mangas", sub: "Regata", href: "/colecoes/regata" },
 ];
 const urlBanner = (arq: string) => urlPublica(`banners/colecao-2026/${arq}`);
 
+const celular = (arq: string) => arq.replace(".jpg", "-celular.jpg");
+
 async function enviarBanners() {
-  for (const b of BANNERS) {
-    const res = await fetch(`${SUPA}/storage/v1/object/product-images/banners/colecao-2026/${b.arq}`, {
+  for (const arq of BANNERS.flatMap((b) => [b.arq, celular(b.arq)])) {
+    const res = await fetch(`${SUPA}/storage/v1/object/product-images/banners/colecao-2026/${arq}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${KEY}`, apikey: KEY, "Content-Type": "image/jpeg", "x-upsert": "true" },
-      body: new Uint8Array(readFileSync(join(PASTA_BANNERS, b.arq))),
+      body: new Uint8Array(readFileSync(join(PASTA_BANNERS, arq))),
     });
-    if (!res.ok) throw new Error(`armazenamento recusou ${b.arq}: ${res.status} ${await res.text()}`);
+    if (!res.ok) throw new Error(`armazenamento recusou ${arq}: ${res.status} ${await res.text()}`);
+  }
+}
+
+/** Troca só as fotos dos banners da coleção já criados; textos e ordem ficam. */
+async function trocarBanners() {
+  await enviarBanners();
+  for (const b of BANNERS) {
+    const { rowCount } = await pool.query(
+      `update banners set image_url=$1, mobile_image_url=$2 where cta_href=$3 and image_url like '%/banners/colecao-2026/%'`,
+      [urlBanner(b.arq), urlBanner(celular(b.arq)), b.href],
+    );
+    console.log(`${b.sub}: ${rowCount} banner(s) com foto nova`);
   }
 }
 
@@ -268,8 +283,8 @@ async function ativar(emBreve: boolean) {
       const { rowCount } = await db.query(`update banners set active=true where image_url=$1`, [url]);
       if (!rowCount) {
         await db.query(
-          `insert into banners (image_url, title, subtitle, cta_label, cta_href, align, sort_order, active) values ($1,$2,$3,'Ver coleção',$4,'left',$5,true)`,
-          [url, b.titulo, b.sub, b.href, i],
+          `insert into banners (image_url, title, subtitle, cta_label, cta_href, align, sort_order, active, mobile_image_url) values ($1,$2,$3,'Ver coleção',$4,'left',$5,true,$6)`,
+          [url, b.titulo, b.sub, b.href, i, urlBanner(celular(b.arq))],
         );
       }
     }
@@ -334,8 +349,9 @@ async function voltar() {
   if (modo === "preparar") await preparar(process.argv.includes("--fotos"));
   else if (modo === "conferir") await conferir();
   else if (modo === "ativar") await ativar(process.argv.includes("--em-breve"));
+  else if (modo === "banners") await trocarBanners();
   else if (modo === "voltar") await voltar();
-  else console.log("Use: preparar | conferir | ativar | voltar");
+  else console.log("Use: preparar | conferir | ativar | banners | voltar");
   await pool.end();
 })().catch(async (err) => {
   console.error(`\nERRO: ${err instanceof Error ? err.message : String(err)}`);
