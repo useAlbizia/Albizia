@@ -48,6 +48,15 @@ export async function POST(request: NextRequest) {
   if (order.status !== "pending") {
     return NextResponse.json({ error: "Este pedido já foi finalizado." }, { status: 409 });
   }
+  // Já aprovado (ou em análise) e o aviso do Mercado Pago ainda não chegou: o
+  // pedido segue "pending" por alguns segundos. Cobrar de novo aqui seria
+  // cobrar o cliente duas vezes.
+  if (order.mpStatus && ["approved", "authorized", "in_process"].includes(order.mpStatus)) {
+    return NextResponse.json(
+      { error: "Já recebemos um pagamento deste pedido. A confirmação chega por e-mail." },
+      { status: 409 },
+    );
+  }
 
   const { accessToken } = await getPaymentSettings();
   if (!accessToken) {

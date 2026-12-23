@@ -327,7 +327,7 @@ async function calcularFrete(input: Record<string, unknown>): Promise<string> {
 
   if (opcoes.length === 0) {
     const fixo = await quoteShipping(cep, linha.unitPriceCents * qtd, [linha]).catch(() => null);
-    if (fixo && fixo.cents !== null) {
+    if (fixo && !fixo.indisponivel) {
       return JSON.stringify({ destino, simulado_para: `${qtd}x ${linha.name}`, frete: brl(fixo.cents) });
     }
     return JSON.stringify({

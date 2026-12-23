@@ -105,6 +105,10 @@ export async function registrarErro(e: NovoErro): Promise<void> {
   const chave = chaveDoErro(area, caminho, mensagem);
   console.error(`[erro ${gravidade}]`, area, caminho, mensagem);
 
+  // Teste na máquina de quem programa usa o mesmo banco da loja. Erro de lá
+  // não é erro do site: fica só no terminal, sem gravar nem mandar e-mail.
+  if (process.env.NODE_ENV === "development" || process.env.AMBIENTE_LOCAL === "1") return;
+
   const intervalo = intervaloAvisoMin(gravidade);
   let id: string | null = null;
   let jaAvisado = false;

@@ -81,8 +81,6 @@ export async function POST(request: NextRequest) {
   try {
     payment = await new Payment(mpClient).get({ id: dataId });
   } catch (err) {
-    // Unknown/invalid id, or a transient MP API error — nothing we can act
-    // on. Respond 200 so MP doesn't retry a lookup that will never resolve.
     console.error("Mercado Pago payment lookup failed", dataId, err);
     // Se for um pagamento real, ele fica sem baixar (o pedido não vira
     // "pago"). A conferência automática da tela Sócios tenta de novo, mas
@@ -95,7 +93,15 @@ export async function POST(request: NextRequest) {
       mensagem: `Não consegui consultar um pagamento avisado pelo Mercado Pago (id ${dataId}).`,
       detalhe: err instanceof Error ? (err.stack ?? err.message) : JSON.stringify(err).slice(0, 1500),
     });
-    return NextResponse.json({ ok: true });
+    // Pagamento que não existe (4xx): 200, porque repetir não resolve. Falha
+    // passageira (rede, 5xx, limite): 500, para o Mercado Pago avisar de novo
+    // em vez de um pedido pago ficar parado como pendente.
+    const e = err as { status?: unknown; statusCode?: unknown };
+    const st = Number(e?.status ?? e?.statusCode ?? NaN);
+    const definitivo = st >= 400 && st < 500 && st !== 401 && st !== 408 && st !== 429;
+    return definitivo
+      ? NextResponse.json({ ok: true })
+      : NextResponse.json({ error: "temporary failure" }, { status: 500 });
   }
 
   const orderId = payment.external_reference;

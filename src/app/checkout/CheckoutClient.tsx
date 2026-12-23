@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useCart } from "@/lib/cart-context";
 import {
   createPendingOrder,
@@ -183,6 +183,26 @@ export function CheckoutClient({
     setQuotedCents(o.priceCents);
   }
 
+  // onSubmit em vez de action={...}: com action, o React limpa os campos depois
+  // do envio, e um CPF errado apagava nome, telefone e endereço.
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    // Sem frete na tela o total mudaria só na hora de pagar.
+    if (isME && quotedCents === null) {
+      if (fretePending) return;
+      if (zip.replace(/\D/g, "").length === 8) {
+        setFreteMsg("Calculando o frete. Confira o valor e toque em Continuar de novo.");
+        calcFrete();
+      } else {
+        setFreteMsg("Informe um CEP válido para calcular o frete.");
+      }
+      return;
+    }
+    const dados = new FormData(e.currentTarget);
+    startTransition(() => formAction(dados));
+  }
+
   function handleApply() {
     // Apertar Aplicar de novo com o mesmo cupom não duplica o desconto, e
     // agora também avisa (pedido do Jair).
@@ -248,7 +268,7 @@ export function CheckoutClient({
           />
         </div>
       ) : (
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+      <form ref={formRef} onSubmit={enviar} className="flex flex-col gap-4">
         <input type="hidden" name="couponCode" value={couponCode} />
         <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-content">1. Seus dados</p>
         <input name="name" autoComplete="name" placeholder="Nome completo" required className={inputClass} />

@@ -69,8 +69,8 @@ export async function quoteFreteAction(
   // Melhor Envio fora do ar, sem token, ou método "frete fixo": o checkout
   // não pode travar, então mostra o valor único e segue.
   const subtotal = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
-  const { cents } = await quoteShipping(cep, subtotal, lines);
-  return { options: [], flatCents: cents };
+  const { cents, indisponivel } = await quoteShipping(cep, subtotal, lines);
+  return { options: [], flatCents: indisponivel ? null : cents };
 }
 
 // Checkout preview: re-checks a coupon against the true server-side subtotal so
@@ -243,6 +243,18 @@ async function criarPedidoPendente(
     heightCm: li.heightCm,
   }));
   const frete = await quoteShipping(data.zip, subtotalCents, linhasFrete, escolhaCliente);
+  if (frete.indisponivel) {
+    const { registrarErro } = await import("@/lib/erros");
+    await registrarErro({
+      origem: "servidor",
+      area: "frete",
+      gravidade: "alta",
+      caminho: "POST /checkout (calcular frete)",
+      mensagem: "Cliente tentou finalizar, mas o Melhor Envio não devolveu nenhum frete.",
+      detalhe: `CEP ${data.zip}`,
+    });
+    return { error: "Não conseguimos calcular o frete para este CEP agora. Nada foi cobrado. Confira o CEP e tente de novo em instantes." };
+  }
   const shippingCents = frete.cents;
 
   // Coupon is re-validated here against the true subtotal — the client preview

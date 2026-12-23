@@ -265,6 +265,8 @@ export async function quoteMelhorEnvio(
       `${meBaseUrl(s.meEnvironment)}/api/v2/me/shipment/calculate`,
       {
         method: "POST",
+        // Sem limite, uma transportadora lenta deixava o cliente esperando.
+        signal: AbortSignal.timeout(10_000),
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
@@ -341,6 +343,8 @@ export async function quoteMelhorEnvio(
 export type QuotedShipping = {
   cents: number;
   option: ShippingOption | null;
+  /** A transportadora não respondeu e não há frete fixo: não dá para vender. */
+  indisponivel?: boolean;
 };
 
 export async function quoteShipping(
@@ -373,7 +377,9 @@ export async function quoteShipping(
     const options = await quoteMelhorEnvio(toCep, lines, s);
     const escolhido = options.find((o) => o.id === chosenServiceId) ?? options[0];
     if (escolhido) return { cents: escolhido.priceCents, option: escolhido };
-    // Carrier unreachable → fall back to the flat rate so checkout still works.
+    // Transportadora fora do ar: usa o frete fixo do painel, se houver. Com o
+    // fixo zerado, seguir em frente seria mandar de graça, e a loja pagaria.
+    if (s.flatCents <= 0) return { cents: 0, option: null, indisponivel: true };
   }
   return {
     cents: computeShipping(
