@@ -108,6 +108,7 @@ export function HeroBanners({
   }
 
   const s = slides[Math.min(i, count - 1)];
+  const proximo = slides[(i + 1) % count];
   const naMarca = s.kind === "marca";
 
   return (
@@ -119,6 +120,12 @@ export function HeroBanners({
       onMouseLeave={() => setPausado(false)}
       aria-roledescription="carrossel"
     >
+      {/* A próxima foto carrega antes da vez dela, para o slide não entrar escuro. */}
+      {count > 1 && proximo.kind === "banner" && (
+        <div key={proximo.banner.id} aria-hidden="true" className="invisible absolute inset-0">
+          <FotoBanner banner={proximo.banner} primeira={false} />
+        </div>
+      )}
       <AnimatePresence initial={false} custom={dir}>
         <motion.div
           key={s.kind === "banner" ? s.banner.id : "marca"}
