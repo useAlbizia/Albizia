@@ -16,7 +16,7 @@ async function sendWelcome(email: string): Promise<void> {
     subject: "Bem-vindo(a) à ALBIZIA",
     html: emailShell(
       "Bem-vindo(a)",
-      `<p style="font-size:14px;line-height:1.7;color:#55534e;">Que bom ter você por aqui. A ALBIZIA nasce de uma ideia simples: peças essenciais, de alto padrão, feitas para durar — sem ruído.</p>
+      `<p style="font-size:14px;line-height:1.7;color:#55534e;">Que bom ter você por aqui. A ALBIZIA nasce de uma ideia simples: peças essenciais, de alto padrão, feitas para durar, sem ruído.</p>
        <p style="font-size:14px;line-height:1.7;color:#55534e;">Você será um dos primeiros a saber de novos lançamentos, edições limitadas e ofertas exclusivas.</p>
        ${emailButton("Conhecer a coleção", `${SITE}/produtos`)}`
     ),
@@ -30,6 +30,9 @@ export async function subscribe(
   const parsed = z.string().email().safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
   if (!parsed.success) return { error: "E-mail inválido." };
   const email = parsed.data;
+  // De onde veio o cadastro (rodapé, home, peça): só texto curto e simples.
+  const origem = String(formData.get("origem") ?? "");
+  const source = /^[a-z0-9:-]{1,80}$/.test(origem) ? origem : "site";
 
   // Only greet genuinely new or re-activated addresses — not someone who's
   // already an active subscriber re-submitting the form.
@@ -41,7 +44,7 @@ export async function subscribe(
   // Insert, or re-activate a previously unsubscribed address.
   await db
     .insert(subscribers)
-    .values({ email, source: "site" })
+    .values({ email, source })
     .onConflictDoUpdate({
       target: subscribers.email,
       set: { status: "active", unsubscribedAt: sql`null` },

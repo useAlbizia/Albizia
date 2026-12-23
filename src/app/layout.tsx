@@ -26,12 +26,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "ALBIZIA",
+    default: "ALBIZIA | Camisetas e regatas premium",
     template: "%s",
   },
   description:
-    "ALBIZIA, moda premium. Camisetas e moda praia de alto padrão. Silence becomes style.",
-  keywords: ["ALBIZIA", "moda premium", "camisetas", "moda praia", "luxo silencioso"],
+    "Camisetas e regatas premium em quatro modelagens: corte reto, oversized, manga over e regata. Envio para todo o Brasil e 7 dias para trocar.",
+  keywords: ["ALBIZIA", "moda premium", "camiseta premium", "camiseta oversized", "regata", "luxo silencioso"],
   openGraph: {
     type: "website",
     siteName: "ALBIZIA",
@@ -58,6 +58,11 @@ const THEME_INIT_SCRIPT = `(function(){try{var p=location.pathname,f=null;try{f=
 // pessoa veria um quadro da abertura piscar a cada visita.
 const INTRO_INIT_SCRIPT = `(function(){try{if(localStorage.getItem('albizia-intro-visto'))document.documentElement.setAttribute('data-intro','visto')}catch(e){}})();`;
 
+// O aviso do topo já fechado some antes da pintura (ver AnnouncementBar). Muda
+// o texto no painel, o aviso volta a aparecer.
+const avisoInitScript = (texto: string) =>
+  `(function(){try{if(localStorage.getItem('albizia-announcement-dismissed')===${JSON.stringify(texto).replace(/</g, "\\u003c")})document.documentElement.setAttribute('data-aviso','fechado')}catch(e){}})();`;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [settings, menu] = await Promise.all([getSiteSettings(), getMenu()]);
   return (
@@ -69,6 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: avisoInitScript(settings.announcementText) }} />
       </head>
       <body className="flex min-h-full flex-col bg-surface text-content">
         <ThemeProvider>

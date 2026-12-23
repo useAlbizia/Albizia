@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4mb" },
   },
   images: {
+    // Foto trocada sempre ganha endereço novo, então a versão reduzida pode
+    // ficar guardada por 31 dias (o padrão, 4 h, refazia tudo a toda hora e
+    // deixava a primeira visita lenta).
+    minimumCacheTTL: 2678400,
     remotePatterns: supabaseUrl
       ? [new URL(`${supabaseUrl}/storage/v1/object/public/product-images/**`)]
       : [],

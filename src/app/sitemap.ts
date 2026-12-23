@@ -10,7 +10,7 @@ const BASE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").repla
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [slugs, collections] = await Promise.all([getAllProductSlugs(), getCollections()]);
 
-  const staticRoutes = ["", "/colecoes", "/sobre", ...LEGAL_SLUGS.map((s) => `/${s}`)];
+  const staticRoutes = ["", "/produtos", "/colecoes", "/sobre", ...LEGAL_SLUGS.map((s) => `/${s}`)];
 
   return [
     ...staticRoutes.map((path) => ({ url: `${BASE}${path}`, changeFrequency: "monthly" as const })),

@@ -8,16 +8,20 @@ import { ProductGallery } from "./ProductGallery";
 import { SizeGuide, type TabelaGuia } from "./SizeGuide";
 import { track } from "@/lib/analytics-client";
 import { precoVitrine } from "@/lib/format";
+import { AviseMe } from "./AviseMe";
+import { Garantias } from "./Garantias";
 
 export function ProductDetail({
   product,
   colorOptions = [],
   guia = null,
+  freteGratisCents = 0,
 }: {
   product: Product;
   colorOptions?: ColorOption[];
   /** Guia de tamanhos do modelo, cadastrado no painel. */
   guia?: TabelaGuia | null;
+  freteGratisCents?: number;
 }) {
   const inStock = product.variants.find((v) => v.stock > 0);
   const [size, setSize] = useState(inStock?.size ?? product.variants[0]?.size);
@@ -161,13 +165,28 @@ export function ProductDetail({
           </div>
         )}
 
+        {emBreve ? (
+          <div className="mt-10 max-w-md">
+            <p className="mb-3 text-sm text-content/80">
+              Esta peça ainda não está à venda. Deixe seu e-mail e avisamos quando chegar.
+            </p>
+            <AviseMe
+              origem={`peca:${product.slug}`}
+              botao="Avise-me"
+              sucesso="Pronto. Avisamos você quando a peça estiver à venda."
+            />
+          </div>
+        ) : (
         <button
           onClick={handleAdd}
           disabled={!canAdd}
           className="mt-8 w-full border border-content bg-content py-4 text-[13px] uppercase tracking-[0.2em] text-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-content/20 disabled:bg-transparent disabled:text-content/30 sm:w-auto sm:px-12"
         >
-          {canAdd ? "Adicionar ao carrinho" : emBreve ? "Em breve" : "Esgotado"}
+          {canAdd ? "Adicionar ao carrinho" : "Esgotado"}
         </button>
+        )}
+
+        <Garantias compacto freteGratisCents={freteGratisCents} />
       </div>
     </div>
   );

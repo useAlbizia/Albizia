@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/lib/cart-context";
 import { CompreJunto } from "./CompreJunto";
@@ -69,10 +70,11 @@ export function CartDrawer() {
                   {items.map((item) => (
                     <div key={`${item.slug}-${item.size}`} className="flex gap-4 py-5">
                       {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- cart thumbnail
-                        <img
+                        <Image
                           src={item.image}
                           alt={item.name}
+                width={64}
+                height={80}
                           className="h-20 w-16 shrink-0 object-cover ring-1 ring-content/10"
                         />
                       ) : (

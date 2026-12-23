@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCollections, getCollection, getProductsByLine } from "@/lib/products";
-import { ProductCover } from "@/components/ProductImage";
-import { precoVitrine } from "@/lib/format";
+import { ProductCard } from "@/components/ProductCard";
 
 // Catálogo vem do painel: a página se atualiza sozinha em até 1 minuto.
 export const revalidate = 60;
@@ -15,7 +13,12 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/colecoes/[linha]">) {
   const { linha } = await props.params;
   const collection = await getCollection(linha);
-  return { title: collection ? `${collection.name} · ALBIZIA` : "ALBIZIA" };
+  if (!collection) return { title: "ALBIZIA" };
+  return {
+    title: `${collection.name} · ALBIZIA`,
+    description: collection.description,
+    alternates: { canonical: `/colecoes/${collection.slug}` },
+  };
 }
 
 export default async function ColecaoPage(props: PageProps<"/colecoes/[linha]">) {
@@ -44,22 +47,7 @@ export default async function ColecaoPage(props: PageProps<"/colecoes/[linha]">)
 
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-6 pb-28 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => (
-          <Link key={product.slug} href={`/produto/${product.slug}`} className="group block">
-            <ProductCover
-              name={product.name}
-              images={product.images}
-              role="studio"
-              className="aspect-[4/5] w-full"
-            />
-            <div className="mt-4 flex items-baseline justify-between">
-              <h2 className="text-sm uppercase tracking-[0.1em] text-content/80 group-hover:text-content">
-                {product.name}
-              </h2>
-            </div>
-            <p className="mt-1 text-sm text-content/50">
-              {precoVitrine(product.price)}
-            </p>
-          </Link>
+          <ProductCard key={product.slug} product={product} titulo="h2" />
         ))}
 
         {products.length === 0 && (

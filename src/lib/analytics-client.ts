@@ -37,6 +37,12 @@ type TrackPayload = {
 
 export function track(payload: TrackPayload): void {
   if (typeof window === "undefined") return;
+  // Quem escolheu "Só o necessário" no aviso de cookies não é contado.
+  try {
+    if (window.localStorage.getItem("albizia-cookie-consent") === "necessary") return;
+  } catch {
+    /* sem armazenamento: segue sem identificar */
+  }
   let referrer = "";
   try {
     // Only external referrers — internal navigation shouldn't count as a source.

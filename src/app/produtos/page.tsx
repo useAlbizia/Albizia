@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   getFilteredProducts,
   getProductsBySlugs,
@@ -7,10 +6,13 @@ import {
   type Product,
 } from "@/lib/products";
 import { aiSearchProducts } from "@/lib/ai";
-import { ProductCover } from "@/components/ProductImage";
-import { precoVitrine } from "@/lib/format";
+import { ProductCard } from "@/components/ProductCard";
 
-export const metadata = { title: "Produtos · ALBIZIA" };
+export const metadata = {
+  title: "Camisetas e regatas · ALBIZIA",
+  description: "Todas as peças da ALBIZIA: camisetas de corte reto, oversized, manga over e regatas, em várias cores.",
+  alternates: { canonical: "/produtos" },
+};
 
 const SORTS = [
   { value: "recentes", label: "Mais recentes" },
@@ -103,20 +105,7 @@ export default async function ProdutosPage(props: PageProps<"/produtos">) {
       ) : (
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
           {products.map((product) => (
-            <Link key={product.slug} href={`/produto/${product.slug}`} className="group block">
-              <ProductCover
-                name={product.name}
-                images={product.images}
-                role="studio"
-                className="aspect-[4/5] w-full"
-              />
-              <h2 className="mt-3 text-[13px] uppercase tracking-[0.1em] text-content/80 group-hover:text-content">
-                {product.name}
-              </h2>
-              <p className="mt-1 text-sm text-content/50">
-                {precoVitrine(product.price)}
-              </p>
-            </Link>
+            <ProductCard key={product.slug} product={product} titulo="h2" />
           ))}
         </div>
       )}

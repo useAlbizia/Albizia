@@ -1,30 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 
 const KEY = "albizia-announcement-dismissed";
 
 export function AnnouncementBar({ text }: { text: string }) {
   const pathname = usePathname();
-  const [dismissed, setDismissed] = useState(true); // start hidden to avoid flash
-
-  useEffect(() => {
-    // Reads browser-only storage after mount (avoids a hydration mismatch).
-    /* eslint-disable react-hooks/set-state-in-effect */
-    try {
-      // Re-show if the message text changed since it was dismissed.
-      setDismissed(window.localStorage.getItem(KEY) === text);
-    } catch {
-      setDismissed(false);
-    }
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [text]);
+  // Vem do servidor já visível, para não empurrar a página depois de carregada.
+  // Quem já fechou este texto não vê: o script do layout marca data-aviso no
+  // <html> antes da primeira pintura (regra em globals.css).
+  const [dismissed, setDismissed] = useState(false);
 
   if (!text.trim() || dismissed || pathname?.startsWith("/admin")) return null;
 
   return (
-    <div className="relative bg-content px-10 py-2.5 text-center text-surface">
+    <div className="aviso-topo relative bg-content px-10 py-2.5 text-center text-surface">
       <span className="text-[11px] uppercase tracking-[0.18em]">{text}</span>
       <button
         onClick={() => {

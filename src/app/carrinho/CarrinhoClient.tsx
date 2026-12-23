@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
 import { type ShippingConfig } from "@/lib/shipping-calc";
 
@@ -72,10 +73,11 @@ export function CarrinhoClient({ shipping }: { shipping: ShippingConfig }) {
         {items.map((item) => (
           <div key={`${item.slug}-${item.size}`} className="flex gap-4 py-6 sm:gap-6">
             {item.image ? (
-              // eslint-disable-next-line @next/next/no-img-element -- cart thumbnail
-              <img
+              <Image
                 src={item.image}
                 alt={item.name}
+                width={96}
+                height={120}
                 className="h-28 w-24 shrink-0 object-cover ring-1 ring-content/10"
               />
             ) : (

@@ -9,9 +9,9 @@ import { getSiteSettings } from "@/lib/settings";
 export const revalidate = 60;
 
 export default async function Home() {
-  const [collections, featured, banners, settings] = await Promise.all([
+  const [collections, pecas, banners, settings] = await Promise.all([
     getCollections(),
-    getFeaturedProducts(6),
+    getFeaturedProducts(200),
     getActiveBanners(),
     getSiteSettings(),
   ]);
@@ -24,7 +24,7 @@ export default async function Home() {
         banners={banners}
         brandSlide={settings.brandSlideEnabled ? settings.brandSlidePosition : null}
       />
-      <HomeHero collections={collections} featured={featured} />
+      <HomeHero collections={collections} pecas={pecas} freteGratisCents={settings.freeShippingThresholdCents} />
     </>
   );
 }
