@@ -176,7 +176,7 @@ export async function aiSearchProducts(query: string): Promise<string[] | null> 
       tipo: r.category,
       colecao: r.collection.slug,
       cor: r.colorName,
-      preco: r.priceCents / 100,
+      preco: r.priceCents > 0 ? r.priceCents / 100 : "em breve",
       desc: r.description,
     }));
   if (catalog.length === 0) return null;

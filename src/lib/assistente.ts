@@ -101,8 +101,9 @@ async function montarConhecimento(): Promise<string> {
     const tams = [...p.variants].sort((a, b) => posTam(a.size) - posTam(b.size));
     const aVenda = tams.filter((v) => v.stock > 0);
     const esgotados = tams.filter((v) => v.stock <= 0).map((v) => v.size);
-    const disp =
-      aVenda.length === 0
+    const disp = p.priceCents <= 0
+      ? "EM BREVE: peça já apresentada na loja, mas ainda sem preço e sem venda aberta. Pode mostrar e dar o link; não diga que esgotou, não prometa data nem preço"
+      : aVenda.length === 0
         ? "ESGOTADO em todos os tamanhos (não ofereça)"
         : `tamanhos à venda: ${aVenda
             .map((v) => (v.stock <= limite ? `${v.size} (últimas unidades)` : v.size))
@@ -122,7 +123,7 @@ async function montarConhecimento(): Promise<string> {
     return [
       `* ${p.name}`,
       `  link: /produto/${p.slug}`,
-      `  preço: ${brl(p.priceCents)} | tipo: ${p.category} | coleção: ${p.collection?.name ?? "-"} | cor: ${p.colorName || "-"}`,
+      `  preço: ${p.priceCents > 0 ? brl(p.priceCents) : "ainda não divulgado"} | tipo: ${p.category} | coleção: ${p.collection?.name ?? "-"} | cor: ${p.colorName || "-"}`,
       `  tecido: ${p.fabric || "-"}`,
       `  descrição: ${p.description || "-"}`,
       `  ${disp}`,

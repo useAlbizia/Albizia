@@ -13,6 +13,14 @@ const alignMap: Record<string, string> = {
   right: "items-end text-right",
 };
 
+// Sombra só do lado do texto (embaixo, no celular): o texto fica legível e o
+// rosto e a peça continuam com a cor real.
+const sombraMap: Record<string, string> = {
+  left: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-linear-to-r sm:from-black/60 sm:via-black/20",
+  center: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-none sm:bg-black/25",
+  right: "bg-linear-to-t from-black/65 via-black/15 to-transparent sm:bg-linear-to-l sm:from-black/60 sm:via-black/20",
+};
+
 type Slide = { kind: "banner"; banner: Banner } | { kind: "marca" };
 
 // Quanto o dedo precisa andar, ou com que velocidade, para trocar de slide.
@@ -124,7 +132,7 @@ export function HeroBanners({
               />
               {(s.banner.title || s.banner.subtitle || s.banner.ctaLabel) && (
                 <div
-                  className={`absolute inset-0 flex flex-col justify-center gap-4 bg-black/25 px-8 sm:px-16 ${alignMap[s.banner.align] ?? alignMap.center}`}
+                  className={`absolute inset-0 flex flex-col justify-end gap-4 px-8 pb-14 sm:justify-center sm:px-16 sm:pb-0 ${sombraMap[s.banner.align] ?? sombraMap.center} ${alignMap[s.banner.align] ?? alignMap.center}`}
                 >
                   {s.banner.subtitle && (
                     <span className="text-[11px] uppercase tracking-[0.3em] text-white/80">

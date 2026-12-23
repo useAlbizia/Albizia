@@ -8,6 +8,7 @@ import {
 } from "@/lib/products";
 import { aiSearchProducts } from "@/lib/ai";
 import { ProductCover } from "@/components/ProductImage";
+import { precoVitrine } from "@/lib/format";
 
 export const metadata = { title: "Produtos · ALBIZIA" };
 
@@ -113,7 +114,7 @@ export default async function ProdutosPage(props: PageProps<"/produtos">) {
                 {product.name}
               </h2>
               <p className="mt-1 text-sm text-content/50">
-                {product.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                {precoVitrine(product.price)}
               </p>
             </Link>
           ))}

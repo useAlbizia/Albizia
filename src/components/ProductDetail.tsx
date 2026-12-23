@@ -7,6 +7,7 @@ import { useCart } from "@/lib/cart-context";
 import { ProductGallery } from "./ProductGallery";
 import { SizeGuide, type TabelaGuia } from "./SizeGuide";
 import { track } from "@/lib/analytics-client";
+import { precoVitrine } from "@/lib/format";
 
 export function ProductDetail({
   product,
@@ -31,11 +32,13 @@ export function ProductDetail({
   }, [product.slug]);
 
   const selectedVariant = product.variants.find((v) => v.size === size);
-  const canAdd = !!selectedVariant && selectedVariant.stock > 0;
+  // Sem preço cadastrado a peça é só vitrine ("Em breve").
+  const emBreve = product.price <= 0;
+  const canAdd = !emBreve && !!selectedVariant && selectedVariant.stock > 0;
   const maxQty = selectedVariant?.stock ?? 1;
 
   function handleAdd() {
-    if (!selectedVariant || selectedVariant.stock <= 0) return;
+    if (!canAdd || !selectedVariant) return;
     addItem({
       slug: product.slug,
       name: product.name,
@@ -57,7 +60,7 @@ export function ProductDetail({
         <p className="text-[11px] uppercase tracking-[0.25em] text-content/40">{product.fabric}</p>
         <h1 className="mt-3 text-2xl uppercase tracking-[0.1em]">{product.name}</h1>
         <p className="mt-3 text-lg text-content/70">
-          {product.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          {precoVitrine(product.price)}
         </p>
         <p className="mt-6 max-w-md text-sm leading-relaxed text-content/60">
           {product.description}
@@ -98,7 +101,7 @@ export function ProductDetail({
           </div>
           <div className="flex flex-wrap gap-2">
             {product.variants.map((v) => {
-              const outOfStock = v.stock <= 0;
+              const outOfStock = !emBreve && v.stock <= 0;
               return (
                 <button
                   key={v.size}
@@ -163,7 +166,7 @@ export function ProductDetail({
           disabled={!canAdd}
           className="mt-8 w-full border border-content bg-content py-4 text-[13px] uppercase tracking-[0.2em] text-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:border-content/20 disabled:bg-transparent disabled:text-content/30 sm:w-auto sm:px-12"
         >
-          {canAdd ? "Adicionar ao carrinho" : "Esgotado"}
+          {canAdd ? "Adicionar ao carrinho" : emBreve ? "Em breve" : "Esgotado"}
         </button>
       </div>
     </div>

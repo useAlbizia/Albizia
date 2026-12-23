@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ProductCover } from "@/components/ProductImage";
+import { precoVitrine } from "@/lib/format";
 import { CollectionRow } from "@/components/CollectionRow";
 import type { CollectionInfo, Product } from "@/lib/products";
 import { fadeSlow, riseIn } from "@/lib/motion";
@@ -45,10 +46,7 @@ export function HomeHero({
                     {product.name}
                   </h3>
                   <p className="mt-1 text-sm text-content/50">
-                    {product.price.toLocaleString("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    })}
+                    {precoVitrine(product.price)}
                   </p>
                 </Link>
               </motion.div>

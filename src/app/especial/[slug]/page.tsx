@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getProductsBySlugs } from "@/lib/products";
 import { estaNoAr, paginaPorSlug } from "@/lib/paginas";
 import { ProductCover } from "@/components/ProductImage";
+import { precoVitrine } from "@/lib/format";
 import { getAdminUser } from "@/lib/auth/dal";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function PaginaEspecialPage(props: { params: Promise<{ slug
                   {product!.name}
                 </h2>
                 <p className="mt-1 text-sm text-content/50">
-                  {product!.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  {precoVitrine(product!.price)}
                 </p>
               </Link>
             ))}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCollections, getCollection, getProductsByLine } from "@/lib/products";
 import { ProductCover } from "@/components/ProductImage";
+import { precoVitrine } from "@/lib/format";
 
 // Catálogo vem do painel: a página se atualiza sozinha em até 1 minuto.
 export const revalidate = 60;
@@ -56,7 +57,7 @@ export default async function ColecaoPage(props: PageProps<"/colecoes/[linha]">)
               </h2>
             </div>
             <p className="mt-1 text-sm text-content/50">
-              {product.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              {precoVitrine(product.price)}
             </p>
           </Link>
         ))}

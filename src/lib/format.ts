@@ -16,6 +16,14 @@ export function brl(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+/**
+ * Preço de vitrine, em reais. Peça ainda sem preço cadastrado aparece como
+ * "Em breve": R$ 0,00 na loja parece defeito, e a compra dela fica travada.
+ */
+export function precoVitrine(reais: number): string {
+  return reais > 0 ? brl(Math.round(reais * 100)) : "Em breve";
+}
+
 /** A Date → "24/08/2026" (horário de Brasília). */
 export function shortDate(d: Date | string): string {
   return new Date(d).toLocaleDateString("pt-BR", { timeZone: TZ });

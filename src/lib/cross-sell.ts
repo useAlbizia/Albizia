@@ -21,7 +21,7 @@ export async function getCrossSell(slugsInCart: string[]): Promise<Product | nul
   const jaTem = new Set(slugsInCart);
 
   const candidatos = catalogo.filter(
-    (p) => !jaTem.has(p.slug) && p.variants.some((v) => v.stock > 0),
+    (p) => !jaTem.has(p.slug) && p.price > 0 && p.variants.some((v) => v.stock > 0),
   );
   if (candidatos.length === 0) return null;
 

@@ -198,6 +198,10 @@ async function criarPedidoPendente(
     if (!variant.product.active) {
       return { error: `${variant.product.name} não está mais disponível. Remova do carrinho para continuar.` };
     }
+    // Peça sem preço ainda não está à venda: sem isto sairia de graça.
+    if (variant.product.priceCents <= 0) {
+      return { error: `${variant.product.name} ainda não está à venda. Remova do carrinho para continuar.` };
+    }
     if (variant.stock < item.quantity) {
       return { error: `Estoque insuficiente para ${variant.product.name} (${variant.size}).` };
     }

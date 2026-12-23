@@ -9,6 +9,8 @@
  * Pode rodar de novo sem duplicar nada: peça e coleção são achadas pelo
  * slug, foto vai sempre para o mesmo caminho e tamanho é achado pelo nome.
  * Nada é apagado do catálogo antigo: tirar do site é só desativar.
+ * "ativar --em-breve" liga mesmo sem preço, tecido ou estoque: a peça sem preço
+ * aparece como "Em breve" e não pode ser comprada.
  * Opção: "preparar --fotos" reenvia as fotos mesmo das peças que já têm.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
@@ -184,13 +186,36 @@ async function fotoDestaque(db: PoolClient): Promise<string | null> {
   return rows[0]?.url ?? null;
 }
 
-async function ativar() {
+/** Banners da home, com as fotos das coleções (arquivos já em 1920 x 1080). */
+const PASTA_BANNERS = "N:\\DadosAplicativos\\albizia-banners";
+const BANNERS = [
+  { arq: "banner-1-abertura.jpg", titulo: "Silence becomes style", sub: "Nova coleção", href: "/colecoes" },
+  { arq: "banner-2-egipcia.jpg", titulo: "Corte reto", sub: "Egípcia", href: "/colecoes/egipcia" },
+  { arq: "banner-3-oversized.jpg", titulo: "Mais espaço", sub: "Oversized", href: "/colecoes/oversized" },
+  { arq: "banner-4-manga-over.jpg", titulo: "Manga ampla", sub: "Peruana Manga Over", href: "/colecoes/manga-over" },
+  { arq: "banner-5-regata.jpg", titulo: "Sem mangas", sub: "Regata", href: "/colecoes/regata" },
+];
+const urlBanner = (arq: string) => urlPublica(`banners/colecao-2026/${arq}`);
+
+async function enviarBanners() {
+  for (const b of BANNERS) {
+    const res = await fetch(`${SUPA}/storage/v1/object/product-images/banners/colecao-2026/${b.arq}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, apikey: KEY, "Content-Type": "image/jpeg", "x-upsert": "true" },
+      body: new Uint8Array(readFileSync(join(PASTA_BANNERS, b.arq))),
+    });
+    if (!res.ok) throw new Error(`armazenamento recusou ${b.arq}: ${res.status} ${await res.text()}`);
+  }
+}
+
+async function ativar(emBreve: boolean) {
   const falta = pendencias();
-  if (falta.length) throw new Error(`Não dá para ativar. Falta preencher em scripts/catalogo-novo.json:\n- ${falta.join("\n- ")}`);
+  if (falta.length && !emBreve) throw new Error(`Não dá para ativar. Falta preencher em scripts/catalogo-novo.json:\n- ${falta.join("\n- ")}`);
   if (existsSync(ARQ_ESTADO)) throw new Error(`Já existe ${ARQ_ESTADO}: parece que já foi ativado. Rode "voltar" antes de ativar de novo.`);
 
   const colSlugs = DADOS.colecoes.map((c) => c.slug);
   const prodSlugs = DADOS.colecoes.flatMap((c) => c.cores.map((cor) => slugPeca(c, cor)));
+  await enviarBanners();
   const db = await pool.connect();
   try {
     await db.query("begin");
@@ -207,6 +232,7 @@ async function ativar() {
       quando: new Date().toISOString(),
       produtosAtivos: (await db.query(`select id from products where active and slug <> all($1)`, [prodSlugs])).rows.map((r) => r.id),
       colecoesAtivas: (await db.query(`select id from collections where active and slug <> all($1)`, [colSlugs])).rows.map((r) => r.id),
+      bannersAtivos: (await db.query(`select id from banners where active and image_url <> all($1)`, [BANNERS.map((b) => urlBanner(b.arq))])).rows.map((r) => r.id),
       menuItems: (await db.query(`select * from menu_items`)).rows,
       menuLinks: (await db.query(`select * from menu_links`)).rows,
     };
@@ -235,6 +261,19 @@ async function ativar() {
       }
     }
 
+    // Banners: desliga os antigos e liga os novos, sem duplicar.
+    await db.query(`update banners set active=false where active`);
+    for (const [i, b] of BANNERS.entries()) {
+      const url = urlBanner(b.arq);
+      const { rowCount } = await db.query(`update banners set active=true where image_url=$1`, [url]);
+      if (!rowCount) {
+        await db.query(
+          `insert into banners (image_url, title, subtitle, cta_label, cta_href, align, sort_order, active) values ($1,$2,$3,'Ver coleção',$4,'left',$5,true)`,
+          [url, b.titulo, b.sub, b.href, i],
+        );
+      }
+    }
+
     if (!existsSync(PASTA_ESTADO)) mkdirSync(PASTA_ESTADO, { recursive: true });
     writeFileSync(ARQ_ESTADO, JSON.stringify(estado, null, 2));
     await db.query("commit");
@@ -260,6 +299,9 @@ async function voltar() {
     await db.query(`update collections set active=false where slug = any($1)`, [colSlugs]);
     await db.query(`update products set active=true, updated_at=now() where id = any($1)`, [estado.produtosAtivos]);
     await db.query(`update collections set active=true where id = any($1)`, [estado.colecoesAtivas]);
+
+    await db.query(`update banners set active=false where image_url = any($1)`, [BANNERS.map((b) => urlBanner(b.arq))]);
+    await db.query(`update banners set active=true where id = any($1)`, [estado.bannersAtivos ?? []]);
 
     // Menu exatamente como estava.
     await db.query(`delete from menu_links`);
@@ -291,7 +333,7 @@ async function voltar() {
   const modo = process.argv[2];
   if (modo === "preparar") await preparar(process.argv.includes("--fotos"));
   else if (modo === "conferir") await conferir();
-  else if (modo === "ativar") await ativar();
+  else if (modo === "ativar") await ativar(process.argv.includes("--em-breve"));
   else if (modo === "voltar") await voltar();
   else console.log("Use: preparar | conferir | ativar | voltar");
   await pool.end();
