@@ -1,0 +1,87 @@
+{
+  "_leia": "Dados das 4 coleções novas. Preço em reais. Estoque por tamanho. Campos null ou vazios precisam ser preenchidos antes do 'ativar' (o script recusa ativar sem eles). Rode 'preparar' de novo depois de preencher.",
+  "pastaFotos": "N:\\FOTOS PARA O SITE ALBIZIA",
+  "colecoes": [
+    {
+      "slug": "egipcia",
+      "nome": "Egípcia Corte Reto",
+      "ordem": 1,
+      "pasta": "EGÍPCIA - nome no peito esquerdo",
+      "tagline": "Corte reto, assinatura discreta.",
+      "descricao": "Camiseta de corte reto com o nome ALBIZIA pequeno no peito esquerdo e a árvore da marca nas costas, logo abaixo da gola.",
+      "frente": "nome ALBIZIA pequeno no peito esquerdo",
+      "tecido": null,
+      "preco": null,
+      "tamanhos": ["P", "M", "G", "GG"],
+      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "cores": [
+        { "slug": "preta", "nome": "Preta", "hex": "#202021", "pasta": "PRETA" },
+        { "slug": "azul-escuro", "nome": "Azul escuro", "hex": "#393e51", "pasta": "AZUL ESCURO" },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#575542", "pasta": "OLIVA" },
+        { "slug": "branca", "nome": "Branca", "hex": "#e3dedb", "pasta": "BRANCA" },
+        { "slug": "areia", "nome": "Areia", "hex": "#c9a088", "pasta": "AREIA" }
+      ]
+    },
+    {
+      "slug": "oversized",
+      "nome": "Oversized",
+      "ordem": 2,
+      "pasta": "OVERSIZED - nome no centro",
+      "tagline": "Mais espaço, a mesma calma.",
+      "descricao": "Modelagem ampla, com o nome ALBIZIA pequeno no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
+      "frente": "nome ALBIZIA pequeno no centro do peito",
+      "tecido": null,
+      "preco": null,
+      "tamanhos": ["P", "M", "G", "GG"],
+      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "cores": [
+        { "slug": "taupe", "nome": "Taupe", "hex": "#89746d", "pasta": "TAUPE" },
+        { "slug": "grafite", "nome": "Grafite", "hex": "#6a676f", "pasta": "GRAFITE" },
+        { "slug": "cinza-claro", "nome": "Cinza claro", "hex": "#b0b3b7", "pasta": "CINZA CLARO" },
+        { "slug": "vinho", "nome": "Vinho", "hex": "#622630", "pasta": "VINHO" },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#5f5947", "pasta": "OLIVA" },
+        { "slug": "branca", "nome": "Branca", "hex": "#dcdadf", "pasta": "BRANCA" }
+      ]
+    },
+    {
+      "slug": "manga-over",
+      "nome": "Peruana Manga Over",
+      "ordem": 3,
+      "pasta": "MANGA OVER - nome em pé no centro",
+      "tagline": "Manga ampla, linha vertical.",
+      "descricao": "Camiseta de manga mais larga, com o nome ALBIZIA em pé no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
+      "frente": "nome ALBIZIA em pé no centro do peito",
+      "tecido": null,
+      "preco": null,
+      "tamanhos": ["P", "M", "G", "GG"],
+      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "cores": [
+        { "slug": "azul", "nome": "Azul", "hex": "#282831", "pasta": "AZUL" },
+        { "slug": "branca", "nome": "Branca", "hex": "#e0ddde", "pasta": "BRANCA" },
+        { "slug": "caramelo", "nome": "Caramelo", "hex": "#996848", "pasta": "CARAMELO" },
+        { "slug": "clara", "nome": "Clara", "hex": "#bea999", "pasta": "CLARA" },
+        { "slug": "preta", "nome": "Preta", "hex": "#1f1d1a", "pasta": "PRETA" }
+      ]
+    },
+    {
+      "slug": "regata",
+      "nome": "Regata",
+      "ordem": 4,
+      "pasta": "REGATA - nome no centro",
+      "tagline": "O essencial, sem mangas.",
+      "descricao": "Regata com o nome ALBIZIA pequeno no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
+      "frente": "nome ALBIZIA pequeno no centro do peito",
+      "tecido": null,
+      "preco": null,
+      "tamanhos": ["P", "M", "G", "GG"],
+      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "cores": [
+        { "slug": "branca", "nome": "Branca", "hex": "#d7d4d8", "pasta": "BRANCA" },
+        { "slug": "grafite", "nome": "Grafite", "hex": "#403f3e", "pasta": "GRAFITE" },
+        { "slug": "marrom", "nome": "Marrom", "hex": "#88634f", "pasta": "MARROM" },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#71624c", "pasta": "OLIVA" },
+        { "slug": "preta", "nome": "Preta", "hex": "#191819", "pasta": "PRETA" }
+      ]
+    }
+  ]
+}
