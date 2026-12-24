@@ -14,6 +14,7 @@ import { atualizarStatusPeloPagamento } from "@/lib/financeiro";
 import { avisarPagamento } from "@/lib/lembretes";
 import { proximoDiaUtil } from "@/lib/dias-uteis";
 import { avisarAprovadores, avisarContestacao, recalcularAprovacao, socioPorEmail } from "@/lib/aprovacao";
+import { AVISO_MANUTENCAO, LANCAMENTOS_EM_MANUTENCAO } from "@/lib/manutencao";
 
 export type FinState = { ok?: boolean; error?: string; mensagem?: string };
 
@@ -36,6 +37,7 @@ function refresh() {
  */
 export async function criarLancamento(_prev: FinState, fd: FormData): Promise<FinState> {
   const user = await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return { error: AVISO_MANUTENCAO };
 
   const tipo = String(fd.get("tipo") ?? "") as Tipo;
   if (!TIPOS.includes(tipo)) return { error: "Escolha o tipo do lançamento." };
@@ -202,6 +204,7 @@ export async function criarLancamento(_prev: FinState, fd: FormData): Promise<Fi
  */
 export async function registrarPagamento(pagadorId: string, data: string): Promise<{ erro?: string }> {
   const user = await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return { erro: AVISO_MANUTENCAO };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Data inválida." };
   if (data > isoDay(new Date())) return { erro: "A data do pagamento não pode ser no futuro." };
   const [parte] = await db.select().from(lancamentoPagadores).where(eq(lancamentoPagadores.id, pagadorId));
@@ -227,6 +230,7 @@ export async function registrarPagamento(pagadorId: string, data: string): Promi
 /** Desfaz um Pagar marcado por engano. Também fica na auditoria. */
 export async function desfazerPagamento(pagadorId: string): Promise<void> {
   const user = await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return refresh();
   const [parte] = await db.select().from(lancamentoPagadores).where(eq(lancamentoPagadores.id, pagadorId));
   if (!parte?.pagoEm) return;
   await db
@@ -253,6 +257,7 @@ export async function desfazerPagamento(pagadorId: string): Promise<void> {
  */
 export async function excluirLancamento(id: string, grupoInteiro: boolean): Promise<void> {
   await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return refresh();
   const atual = await db.query.lancamentos.findFirst({ where: eq(lancamentos.id, id) });
   if (!atual) return;
   if (grupoInteiro && atual.grupoId) {
@@ -336,6 +341,7 @@ export async function salvarMeta(mes: string, _prev: FinState, fd: FormData): Pr
  */
 export async function votar(chave: string, decisao: "aprovado" | "contestado", comentario: string): Promise<FinState> {
   const user = await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return { error: AVISO_MANUTENCAO };
   if (decisao !== "aprovado" && decisao !== "contestado") return { error: "Decisão inválida." };
   const eu = await socioPorEmail(user.email);
   if (!eu) return { error: "Só sócios aprovam lançamentos. Seu e-mail não está no cadastro de sócios." };
@@ -367,6 +373,7 @@ export async function votar(chave: string, decisao: "aprovado" | "contestado", c
  */
 export async function ajustarVencimento(grupoId: string, primeiro: string): Promise<{ erro?: string }> {
   await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return { erro: AVISO_MANUTENCAO };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(primeiro)) return { erro: "Data inválida." };
   const parcelas = await db.select().from(lancamentos).where(eq(lancamentos.grupoId, grupoId));
   if (parcelas.length === 0) return { erro: "Compra não encontrada." };

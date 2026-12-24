@@ -19,6 +19,7 @@ import { CartaoAprovar, NovoLancamento } from "./Interativos";
 import { ContasAPagar } from "./ContasAPagar";
 import { PagarParte } from "./PagarParte";
 import { AjustarVencimento } from "./AjustarVencimento";
+import { AVISO_MANUTENCAO, LANCAMENTOS_EM_MANUTENCAO } from "@/lib/manutencao";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +50,23 @@ function Selo({ aprovacao }: { aprovacao: string }) {
   );
 }
 
+function EmManutencao() {
+  return (
+    <div className="flex max-w-3xl flex-col gap-8">
+      <h1 className="text-sm uppercase tracking-[0.3em] text-content/60">Lançamentos</h1>
+      <div role="status" className="border border-content/20 px-6 py-14 text-center">
+        <p className="text-lg">{AVISO_MANUTENCAO}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-content/60">
+          Tudo o que já foi lançado está salvo. Nada foi apagado.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default async function LancamentosPage(props: PageProps<"/admin/lancamentos">) {
   const user = await requireAdmin();
+  if (LANCAMENTOS_EM_MANUTENCAO) return <EmManutencao />;
   const sp = await props.searchParams;
   const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const filtro = { mes: um(sp.mes), tipo: um(sp.tipo), socioId: um(sp.socio) };
