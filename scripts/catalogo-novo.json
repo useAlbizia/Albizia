@@ -1,6 +1,7 @@
 {
-  "_leia": "Dados das 4 coleções novas. Preço em reais. Estoque por tamanho. Campos null ou vazios precisam ser preenchidos antes do 'ativar' (o script recusa ativar sem eles). Rode 'preparar' de novo depois de preencher.",
+  "_leia": "Dados das 4 coleções (24/12/2026). Preço em reais. O custo não fica aqui, porque este arquivo vai para o GitHub. Estoque por cor e tamanho: é o de abertura e só vai para o site com 'dados --estoque', para nunca apagar as baixas das vendas.",
   "pastaFotos": "N:\\FOTOS PARA O SITE ALBIZIA",
+  "pacote": { "comprimento": 36, "largura": 26, "altura": 4 },
   "colecoes": [
     {
       "slug": "egipcia",
@@ -10,16 +11,16 @@
       "tagline": "Corte reto, assinatura discreta.",
       "descricao": "Camiseta de corte reto com o nome ALBIZIA pequeno no peito esquerdo e a árvore da marca nas costas, logo abaixo da gola.",
       "frente": "nome ALBIZIA pequeno no peito esquerdo",
-      "tecido": null,
-      "preco": null,
+      "tecido": "95% algodão e 5% elastano",
+      "preco": 79.99,
       "tamanhos": ["P", "M", "G", "GG"],
-      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "medidas": [["P", "51 cm", "67 cm"], ["M", "53 cm", "70 cm"], ["G", "55 cm", "72 cm"], ["GG", "57 cm", "74 cm"]],
       "cores": [
-        { "slug": "preta", "nome": "Preta", "hex": "#202021", "pasta": "PRETA" },
-        { "slug": "azul-escuro", "nome": "Azul escuro", "hex": "#393e51", "pasta": "AZUL ESCURO" },
-        { "slug": "oliva", "nome": "Oliva", "hex": "#575542", "pasta": "OLIVA" },
-        { "slug": "branca", "nome": "Branca", "hex": "#e3dedb", "pasta": "BRANCA" },
-        { "slug": "areia", "nome": "Areia", "hex": "#c9a088", "pasta": "AREIA" }
+        { "slug": "preta", "nome": "Preta", "hex": "#202021", "pasta": "PRETA", "estoque": { "P": 2, "M": 2, "G": 2, "GG": 1 } },
+        { "slug": "azul-escuro", "nome": "Azul escuro", "hex": "#393e51", "pasta": "AZUL ESCURO", "estoque": { "P": 0, "M": 1, "G": 0, "GG": 1 } },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#575542", "pasta": "OLIVA", "estoque": { "P": 0, "M": 1, "G": 1, "GG": 1 } },
+        { "slug": "branca", "nome": "Branca", "hex": "#e3dedb", "pasta": "BRANCA", "estoque": { "P": 2, "M": 2, "G": 0, "GG": 1, "XG": 1 } },
+        { "slug": "areia", "nome": "Areia", "hex": "#c9a088", "pasta": "AREIA", "estoque": { "P": 1, "M": 1, "G": 0, "GG": 1 } }
       ]
     },
     {
@@ -30,17 +31,17 @@
       "tagline": "Mais espaço, a mesma calma.",
       "descricao": "Modelagem ampla, com o nome ALBIZIA pequeno no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
       "frente": "nome ALBIZIA pequeno no centro do peito",
-      "tecido": null,
-      "preco": null,
-      "tamanhos": ["P", "M", "G", "GG"],
-      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "tecido": "100% algodão",
+      "preco": 91.99,
+      "tamanhos": ["P", "M", "G"],
+      "medidas": [["P", "52 cm", "69 cm"], ["M", "54 cm", "73 cm"], ["G", "57 cm", "74 cm"]],
       "cores": [
-        { "slug": "taupe", "nome": "Taupe", "hex": "#89746d", "pasta": "TAUPE" },
-        { "slug": "grafite", "nome": "Grafite", "hex": "#6a676f", "pasta": "GRAFITE" },
-        { "slug": "cinza-claro", "nome": "Cinza claro", "hex": "#b0b3b7", "pasta": "CINZA CLARO" },
-        { "slug": "vinho", "nome": "Vinho", "hex": "#622630", "pasta": "VINHO" },
-        { "slug": "oliva", "nome": "Oliva", "hex": "#5f5947", "pasta": "OLIVA" },
-        { "slug": "branca", "nome": "Branca", "hex": "#dcdadf", "pasta": "BRANCA" }
+        { "slug": "taupe", "nome": "Taupe", "hex": "#89746d", "pasta": "TAUPE", "estoque": { "P": 0, "M": 1, "G": 0 } },
+        { "slug": "grafite", "nome": "Grafite", "hex": "#6a676f", "pasta": "GRAFITE", "estoque": { "P": 1, "M": 0, "G": 1 } },
+        { "slug": "cinza-claro", "nome": "Cinza claro", "hex": "#b0b3b7", "pasta": "CINZA CLARO", "estoque": { "P": 1, "M": 1, "G": 0 } },
+        { "slug": "vinho", "nome": "Vinho", "hex": "#622630", "pasta": "VINHO", "estoque": { "P": 0, "M": 1, "G": 1 } },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#5f5947", "pasta": "OLIVA", "estoque": { "P": 1, "M": 1, "G": 1 } },
+        { "slug": "branca", "nome": "Branca", "hex": "#dcdadf", "pasta": "BRANCA", "estoque": { "P": 1, "M": 1, "G": 1 } }
       ]
     },
     {
@@ -51,16 +52,16 @@
       "tagline": "Manga ampla, linha vertical.",
       "descricao": "Camiseta de manga mais larga, com o nome ALBIZIA em pé no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
       "frente": "nome ALBIZIA em pé no centro do peito",
-      "tecido": null,
-      "preco": null,
+      "tecido": "95% algodão e 5% elastano",
+      "preco": 91.99,
       "tamanhos": ["P", "M", "G", "GG"],
-      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "medidas": [["P", "52 cm", "68 cm"], ["M", "54 cm", "70 cm"], ["G", "56 cm", "72 cm"], ["GG", "58 cm", "74 cm"]],
       "cores": [
-        { "slug": "azul", "nome": "Azul", "hex": "#282831", "pasta": "AZUL" },
-        { "slug": "branca", "nome": "Branca", "hex": "#e0ddde", "pasta": "BRANCA" },
-        { "slug": "caramelo", "nome": "Caramelo", "hex": "#996848", "pasta": "CARAMELO" },
-        { "slug": "clara", "nome": "Clara", "hex": "#bea999", "pasta": "CLARA" },
-        { "slug": "preta", "nome": "Preta", "hex": "#1f1d1a", "pasta": "PRETA" }
+        { "slug": "azul", "nome": "Azul", "hex": "#282831", "pasta": "AZUL", "estoque": { "P": 2, "M": 1, "G": 0, "GG": 1 } },
+        { "slug": "branca", "nome": "Branca", "hex": "#e0ddde", "pasta": "BRANCA", "estoque": { "P": 1, "M": 1, "G": 1, "GG": 1 } },
+        { "slug": "caramelo", "nome": "Caramelo", "hex": "#996848", "pasta": "CARAMELO", "estoque": { "P": 0, "M": 1, "G": 1, "GG": 1 } },
+        { "slug": "clara", "nome": "Clara", "hex": "#bea999", "pasta": "CLARA", "estoque": { "P": 1, "M": 1, "G": 1, "GG": 0 } },
+        { "slug": "preta", "nome": "Preta", "hex": "#1f1d1a", "pasta": "PRETA", "estoque": { "P": 1, "M": 1, "G": 1, "GG": 1 } }
       ]
     },
     {
@@ -71,16 +72,16 @@
       "tagline": "O essencial, sem mangas.",
       "descricao": "Regata com o nome ALBIZIA pequeno no centro do peito e a árvore da marca nas costas, logo abaixo da gola.",
       "frente": "nome ALBIZIA pequeno no centro do peito",
-      "tecido": null,
-      "preco": null,
-      "tamanhos": ["P", "M", "G", "GG"],
-      "estoque": { "P": null, "M": null, "G": null, "GG": null },
+      "tecido": "61,2% algodão e 38,8% poliéster",
+      "preco": 79.99,
+      "tamanhos": ["P", "M", "G"],
+      "medidas": [["P", "52 cm", "66 cm"], ["M", "53 cm", "68 cm"], ["G", "55 cm", "70 cm"]],
       "cores": [
-        { "slug": "branca", "nome": "Branca", "hex": "#d7d4d8", "pasta": "BRANCA" },
-        { "slug": "grafite", "nome": "Grafite", "hex": "#403f3e", "pasta": "GRAFITE" },
-        { "slug": "marrom", "nome": "Marrom", "hex": "#88634f", "pasta": "MARROM" },
-        { "slug": "oliva", "nome": "Oliva", "hex": "#71624c", "pasta": "OLIVA" },
-        { "slug": "preta", "nome": "Preta", "hex": "#191819", "pasta": "PRETA" }
+        { "slug": "branca", "nome": "Branca", "hex": "#d7d4d8", "pasta": "BRANCA", "estoque": { "P": 1, "M": 1, "G": 1 } },
+        { "slug": "grafite", "nome": "Grafite", "hex": "#403f3e", "pasta": "GRAFITE", "estoque": { "P": 1, "M": 1, "G": 1 } },
+        { "slug": "marrom", "nome": "Marrom", "hex": "#88634f", "pasta": "MARROM", "estoque": { "P": 1, "M": 0, "G": 0 } },
+        { "slug": "oliva", "nome": "Oliva", "hex": "#71624c", "pasta": "OLIVA", "estoque": { "P": 1, "M": 1, "G": 1 } },
+        { "slug": "preta", "nome": "Preta", "hex": "#191819", "pasta": "PRETA", "estoque": { "P": 1, "M": 0, "G": 1 } }
       ]
     }
   ]

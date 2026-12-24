@@ -4,6 +4,7 @@
  *   npx tsx scripts/trocar-catalogo.ts preparar   cria coleções e peças DESATIVADAS, envia as fotos e cria os tamanhos
  *   npx tsx scripts/trocar-catalogo.ts conferir   mostra o que está pronto e o que falta, sem mudar nada
  *   npx tsx scripts/trocar-catalogo.ts ativar     numa transação: liga o novo, desliga o antigo, troca o menu
+ *   npx tsx scripts/trocar-catalogo.ts dados      numa transação: preço, custo, tecido, tamanhos, pacote e guia de medidas
  *   npx tsx scripts/trocar-catalogo.ts banners    troca só as fotos dos banners da coleção
  *   npx tsx scripts/trocar-catalogo.ts voltar     desfaz o ativar (religa o antigo e devolve o menu)
  *
@@ -12,6 +13,8 @@
  * Nada é apagado do catálogo antigo: tirar do site é só desativar.
  * "ativar --em-breve" liga mesmo sem preço, tecido ou estoque: a peça sem preço
  * aparece como "Em breve" e não pode ser comprada.
+ * "dados --estoque" também grava o estoque do arquivo. Só use para abrir as vendas
+ * ou depois de recontar tudo: ele apaga as baixas que as vendas já deram.
  * Opção: "preparar --fotos" reenvia as fotos mesmo das peças que já têm.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
@@ -22,7 +25,7 @@ import sharp from "sharp";
 
 loadEnvConfig(process.cwd());
 
-type Cor = { slug: string; nome: string; hex: string; pasta: string };
+type Cor = { slug: string; nome: string; hex: string; pasta: string; estoque: Record<string, number> };
 type Colecao = {
   slug: string;
   nome: string;
@@ -34,16 +37,24 @@ type Colecao = {
   tecido: string | null;
   preco: number | null;
   tamanhos: string[];
-  estoque: Record<string, number | null>;
+  medidas: string[][];
   cores: Cor[];
 };
-type Dados = { pastaFotos: string; colecoes: Colecao[] };
+type Dados = {
+  pastaFotos: string;
+  pacote: { comprimento: number; largura: number; altura: number };
+  colecoes: Colecao[];
+};
 
 const DADOS: Dados = JSON.parse(readFileSync(join(process.cwd(), "scripts", "catalogo-novo.json"), "utf8"));
 
 // Onde fica guardado o que estava no ar antes do "ativar", para o "voltar".
 const PASTA_ESTADO = "N:\\DadosAplicativos\\albizia-site-backup";
 const ARQ_ESTADO = join(PASTA_ESTADO, "antes-de-ativar.json");
+
+// Custo por peça em reais, por coleção ({"egipcia": 0}). Fica fora do projeto de
+// propósito: não pode ir para o GitHub. Sem o arquivo, o custo não é mexido.
+const ARQ_CUSTOS = join(PASTA_ESTADO, "custos.json");
 
 const FOTOS: { n: number; vista: string; role: string }[] = [
   { n: 1, vista: "frente", role: "studio" },
@@ -58,6 +69,9 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 
 const slugPeca = (c: Colecao, cor: Cor) => `${c.slug}-${cor.slug}`;
+/** Tamanhos da coleção mais os que só existem nesta cor (ex.: XG só na branca). */
+const tamanhosDaCor = (c: Colecao, cor: Cor) => [...new Set([...c.tamanhos, ...Object.keys(cor.estoque)])];
+const skuDe = (c: Colecao, cor: Cor, t: string) => `${slugPeca(c, cor)}-${t}`.toUpperCase();
 const nomePeca = (c: Colecao, cor: Cor) => `${c.nome} ${cor.nome}`;
 const descPeca = (c: Colecao, cor: Cor) =>
   `${c.nome} na cor ${cor.nome.toLowerCase()}, com ${c.frente} e a árvore da marca nas costas, logo abaixo da gola.`;
@@ -71,8 +85,10 @@ function pendencias(): string[] {
   for (const c of DADOS.colecoes) {
     if (!c.preco || c.preco <= 0) falta.push(`${c.nome}: preço`);
     if (!c.tecido?.trim()) falta.push(`${c.nome}: tecido`);
-    const semEstoque = c.tamanhos.filter((t) => c.estoque[t] === null || c.estoque[t] === undefined);
-    if (semEstoque.length) falta.push(`${c.nome}: estoque de ${semEstoque.join(", ")}`);
+    for (const cor of c.cores) {
+      const semEstoque = c.tamanhos.filter((t) => !Number.isInteger(cor.estoque[t]));
+      if (semEstoque.length) falta.push(`${nomePeca(c, cor)}: estoque de ${semEstoque.join(", ")}`);
+    }
   }
   return falta;
 }
@@ -143,14 +159,11 @@ async function preparar(reenviarFotos: boolean) {
         }
       }
 
-      // Tamanhos: cria o que falta; estoque só muda quando estiver preenchido.
-      for (const t of c.tamanhos) {
-        const est = c.estoque[t];
-        const sku = `${slug}-${t}`.toUpperCase();
+      // Tamanhos: só cria o que falta. Estoque de tamanho que já existe não muda aqui.
+      for (const tam of tamanhosDaCor(c, cor)) {
         await pool.query(
-          `insert into product_variants (product_id, size, stock, sku) values ($1,$2,$3,$4)
-           on conflict (sku) do update set stock = coalesce($5, product_variants.stock), updated_at=now()`,
-          [p.id, t, est ?? 0, sku, est],
+          `insert into product_variants (product_id, size, stock, sku) values ($1,$2,$3,$4) on conflict (sku) do nothing`,
+          [p.id, tam, cor.estoque[tam] ?? 0, skuDe(c, cor, tam)],
         );
       }
       console.log(`  ${slug}: ok`);
@@ -158,6 +171,73 @@ async function preparar(reenviarFotos: boolean) {
   }
   const falta = pendencias();
   console.log(falta.length ? `\nPreparado. Falta preencher antes de ativar:\n- ${falta.join("\n- ")}` : "\nPreparado e completo. Pode ativar.");
+}
+
+/** Grava os dados de venda nas peças que já existem. Tudo ou nada. */
+async function dados(comEstoque: boolean) {
+  const falta = pendencias();
+  if (falta.length) throw new Error(`Falta preencher em scripts/catalogo-novo.json:\n- ${falta.join("\n- ")}`);
+  const custos: Record<string, number> = existsSync(ARQ_CUSTOS) ? JSON.parse(readFileSync(ARQ_CUSTOS, "utf8")) : {};
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    for (const c of DADOS.colecoes) {
+      const custo = custos[c.slug];
+      const nomeGuia = `Medidas ${c.nome}`;
+      const guia = [
+        nomeGuia,
+        JSON.stringify(["Tamanho", "Largura (axila a axila)", "Comprimento (ombro à barra)"]),
+        JSON.stringify(c.medidas),
+        "Medidas da peça (não do corpo), esticada na mesa, com variação de até 2 cm.",
+      ];
+      const achado = await db.query(`select id from guias_tamanho where nome=$1 limit 1`, [nomeGuia]);
+      let guiaId: string = achado.rows[0]?.id;
+      if (guiaId) {
+        await db.query(`update guias_tamanho set nome=$1, colunas=$2, linhas=$3, observacao=$4 where id=$5`, [...guia, guiaId]);
+      } else {
+        const novo = await db.query(`insert into guias_tamanho (nome, colunas, linhas, observacao) values ($1,$2,$3,$4) returning id`, guia);
+        guiaId = novo.rows[0].id;
+      }
+      await db.query(`update collections set fabric=$2 where slug=$1`, [c.slug, c.tecido]);
+
+      for (const cor of c.cores) {
+        const slug = slugPeca(c, cor);
+        const { rows: [p] } = await db.query(
+          `update products set price_cents=$2, custo_cents=coalesce($3, custo_cents), fabric=$4, length_cm=$5, width_cm=$6, height_cm=$7, updated_at=now()
+           where slug=$1 returning id`,
+          [slug, Math.round(c.preco! * 100), custo ? Math.round(custo * 100) : null, c.tecido, DADOS.pacote.comprimento, DADOS.pacote.largura, DADOS.pacote.altura],
+        );
+        if (!p) throw new Error(`Peça não encontrada: ${slug}. Rode "preparar" antes.`);
+        await db.query(
+          `insert into produto_guia (product_id, guia_id) values ($1,$2) on conflict (product_id) do update set guia_id=excluded.guia_id`,
+          [p.id, guiaId],
+        );
+        const tamanhos = tamanhosDaCor(c, cor);
+        for (const tam of tamanhos) {
+          await db.query(
+            `insert into product_variants (product_id, size, stock, sku) values ($1,$2,$3,$4)
+             on conflict (sku) do update set stock = case when $5 then excluded.stock else product_variants.stock end, updated_at=now()`,
+            [p.id, tam, cor.estoque[tam] ?? 0, skuDe(c, cor, tam), comEstoque],
+          );
+        }
+        // Tamanho que a peça não tem (ex.: GG na Regata) sai da página, desde
+        // que esteja zerado e nunca tenha entrado em pedido.
+        const { rows: tirados } = await db.query(
+          `delete from product_variants v where v.product_id=$1 and v.size <> all($2) and v.stock=0
+             and not exists (select 1 from order_items o where o.product_variant_id=v.id) returning v.size`,
+          [p.id, tamanhos],
+        );
+        console.log(`  ${slug}: ok${tirados.length ? ` (sem ${tirados.map((x) => x.size).join(", ")})` : ""}`);
+      }
+    }
+    await db.query("commit");
+    console.log(`\nDados gravados${comEstoque ? ", com estoque" : ", sem mexer no estoque"}. O site atualiza em até 1 minuto.`);
+  } catch (err) {
+    await db.query("rollback");
+    throw err;
+  } finally {
+    db.release();
+  }
 }
 
 async function conferir() {
@@ -347,11 +427,12 @@ async function voltar() {
 (async () => {
   const modo = process.argv[2];
   if (modo === "preparar") await preparar(process.argv.includes("--fotos"));
+  else if (modo === "dados") await dados(process.argv.includes("--estoque"));
   else if (modo === "conferir") await conferir();
   else if (modo === "ativar") await ativar(process.argv.includes("--em-breve"));
   else if (modo === "banners") await trocarBanners();
   else if (modo === "voltar") await voltar();
-  else console.log("Use: preparar | conferir | ativar | banners | voltar");
+  else console.log("Use: preparar | dados | conferir | ativar | banners | voltar");
   await pool.end();
 })().catch(async (err) => {
   console.error(`\nERRO: ${err instanceof Error ? err.message : String(err)}`);

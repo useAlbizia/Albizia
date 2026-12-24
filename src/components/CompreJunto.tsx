@@ -18,7 +18,7 @@ function money(reais: number): string {
 
 // O banco devolve as variações na ordem em que foram cadastradas, que sai
 // como "P, G, GG, M". Ordem de vestuário é a que a pessoa espera ler.
-const ORDEM_TAMANHOS = ["PP", "P", "M", "G", "GG", "XGG"];
+const ORDEM_TAMANHOS = ["PP", "P", "M", "G", "GG", "XG", "XGG"];
 
 function porTamanho(a: { size: string }, b: { size: string }): number {
   const ia = ORDEM_TAMANHOS.indexOf(a.size.toUpperCase());
@@ -41,10 +41,7 @@ export function CompreJunto() {
 
   useEffect(() => {
     let ativo = true;
-    if (!chave) {
-      setSugestao(null);
-      return;
-    }
+    if (!chave) return;
     getCrossSell(chave.split(","))
       .then((p) => {
         if (ativo) setSugestao(p);
@@ -58,7 +55,8 @@ export function CompreJunto() {
     };
   }, [chave]);
 
-  if (!sugestao) return null;
+  // Carrinho vazio não sugere nada, mesmo que ainda haja uma sugestão guardada.
+  if (!chave || !sugestao) return null;
 
   const foto = sugestao.images[0]?.url;
   const disponiveis = sugestao.variants.filter((v) => v.stock > 0).sort(porTamanho);
