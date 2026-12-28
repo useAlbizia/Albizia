@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db/client";
 import { banners, guiasTamanho, produtoGuia } from "./db/schema";
 import { getLegalPages, getSiteSettings } from "./settings";
-import { getShippingConfig, quoteMelhorEnvio, quoteShipping, type CartLine } from "./shipping";
+import { diasDePreparo, getShippingConfig, quoteMelhorEnvio, quoteShipping, type CartLine } from "./shipping";
 import { campanhasAtivas, opcaoRetirada } from "./regioes-db";
 import { ACOES, campanhaNoAr } from "./campanhas";
 import { estaNoAr, listarPaginas } from "./paginas";
@@ -13,7 +13,7 @@ import { GUIA_CAMISETA, GUIA_MODA_PRAIA } from "./guia-padrao";
 import { isoDay } from "./format";
 import { chatForaDoAr, clienteClaude, MODEL_FAST, sanitizeReply, type ChatMessage, type ChatReply, type Encaminhamento } from "./ai";
 import { prazoEmDias } from "./chamados";
-import { estoqueNaLoja } from "./estoque";
+import { estoqueNaLoja, prontaEntrega } from "./estoque";
 
 // Assistente da loja (Albi).
 //
@@ -101,7 +101,7 @@ async function montarConhecimento(): Promise<string> {
   const linhasProdutos = visiveis.map((p) => {
     const tams = [...p.variants]
       .sort((a, b) => posTam(a.size) - posTam(b.size))
-      .map((v) => ({ size: v.size, stock: estoqueNaLoja(v.stock, settings.venderSemEstoque) }));
+      .map((v) => ({ size: v.size, stock: estoqueNaLoja(v.stock, settings.venderSemEstoque), pronta: prontaEntrega(v.stock) }));
     const aVenda = tams.filter((v) => v.stock > 0);
     const esgotados = tams.filter((v) => v.stock <= 0).map((v) => v.size);
     const disp = p.priceCents <= 0
@@ -110,7 +110,9 @@ async function montarConhecimento(): Promise<string> {
         ? "ESGOTADO em todos os tamanhos (não ofereça)"
         : `tamanhos à venda: ${aVenda
             .map((v) => (!settings.venderSemEstoque && v.stock <= limite ? `${v.size} (últimas unidades)` : v.size))
-            .join(", ")}${esgotados.length ? `; esgotado: ${esgotados.join(", ")}` : ""}`;
+            .join(", ")}${esgotados.length ? `; esgotado: ${esgotados.join(", ")}` : ""}; a pronta entrega: ${
+            aVenda.filter((v) => v.pronta > 0).map((v) => v.size).join(", ") || "nenhum tamanho"
+          }`;
     const outrasCores = p.colorGroup
       ? visiveis
           .filter((o) => o.colorGroup === p.colorGroup && o.id !== p.id)
@@ -216,8 +218,8 @@ ${promocoes.join("\n") || "Nenhuma promoção anunciada no momento."}
 - Cupom de desconto: há um campo "Cupom" no checkout. Só fale de cupons anunciados acima; nunca invente código.
 - Frete: ${freteInfo}
 - ${
-    settings.diasPreparo > 0
-      ? "O prazo de entrega mostrado no checkout e pela ferramenta calcular_frete é o total, contado a partir da confirmação do pagamento."
+    settings.diasPreparo > 0 || settings.diasPronta > 0
+      ? `Tamanho a pronta entrega: postagem em até ${settings.diasPronta} dia(s) útil(eis) após o pagamento. Os outros tamanhos, ou quantidade maior que a disponível a pronta entrega: até ${Math.max(settings.diasPronta, settings.diasPreparo)} dia(s) útil(eis), com o pedido inteiro em um envio só. O prazo de entrega mostrado no checkout e pela ferramenta calcular_frete é o total, contado a partir da confirmação do pagamento.`
       : "O prazo de entrega da transportadora conta a partir da postagem."
   }
 - Depois de pago, o cliente recebe e-mail de confirmação e, quando a peça é postada, outro e-mail com o código de rastreio.
@@ -250,6 +252,7 @@ const FERRAMENTAS: Anthropic.Tool[] = [
           description: "Link da peça (ex.: /produto/oversized-taupe). Opcional.",
         },
         quantidade: { type: "integer", description: "Quantidade de peças. Opcional, padrão 1." },
+        tamanho: { type: "string", description: "Tamanho escolhido (P, M, G...), que muda o prazo. Passe sempre que souber." },
       },
       required: ["cep"],
       additionalProperties: false,
@@ -313,8 +316,15 @@ async function calcularFrete(input: Record<string, unknown>): Promise<string> {
     .toLowerCase();
 
   const produto = slug
-    ? await db.query.products.findFirst({ where: (p, { and, eq }) => and(eq(p.slug, slug), eq(p.active, true)) })
-    : await db.query.products.findFirst({ where: (p, { eq }) => eq(p.active, true) });
+    ? await db.query.products.findFirst({
+        where: (p, { and, eq }) => and(eq(p.slug, slug), eq(p.active, true)),
+        with: { variants: true },
+      })
+    : await db.query.products.findFirst({ where: (p, { eq }) => eq(p.active, true), with: { variants: true } });
+  // Sem saber a peça ou o tamanho, vale o prazo maior: melhor surpreender
+  // chegando antes do que prometer e atrasar.
+  const tamanho = String(input.tamanho ?? "").trim().toUpperCase();
+  const variante = slug ? produto?.variants.find((v) => v.size.toUpperCase() === tamanho) : undefined;
   // Medidas zeradas = o pacote padrão do painel, o mesmo que o checkout usa.
   const linha: CartLine = {
     name: produto?.name ?? "Peça",
@@ -324,12 +334,13 @@ async function calcularFrete(input: Record<string, unknown>): Promise<string> {
     lengthCm: produto?.lengthCm ?? 0,
     widthCm: produto?.widthCm ?? 0,
     heightCm: produto?.heightCm ?? 0,
+    estoque: variante?.stock ?? 0,
   };
 
   const [destino, opcoes, retirada] = await Promise.all([
     cidadeDoCep(cep),
     quoteMelhorEnvio(cep, [linha]).catch(() => []),
-    opcaoRetirada().catch(() => null),
+    diasDePreparo([linha]).then(opcaoRetirada).catch(() => null),
   ]);
 
   if (opcoes.length === 0) {
@@ -352,6 +363,7 @@ async function calcularFrete(input: Record<string, unknown>): Promise<string> {
       prazo: o.deliveryDays ? `até ${o.deliveryDays} dia(s) útil(eis)` : "prazo informado no checkout",
       campanha: "campanha" in o && o.campanha ? o.campanha : undefined,
     })),
+    prazo_considera: variante ? `tamanho ${variante.size}` : "o prazo maior, porque o tamanho não foi informado",
     lembrete: "Valor para o CEP informado. O valor final aparece no checkout, junto com o carrinho completo.",
   });
 }
@@ -420,7 +432,7 @@ Como conversar
 Recomendações e tamanhos
 - Recomende só peças da lista "PEÇAS À VENDA AGORA" e só em tamanhos à venda. Se pedirem cor, peça ou tamanho que não existe ou esgotou, diga com franqueza e ofereça a alternativa mais próxima.
 - "Últimas unidades" pode ser mencionado com naturalidade quando for verdade. Nunca diga a quantidade exata em estoque.
-- Não afirme que uma peça está em estoque ou é pronta entrega. Se perguntarem, diga que o tamanho está disponível para compra e informe o prazo total de entrega pelo CEP.
+- Só diga "pronta entrega" para os tamanhos listados como "a pronta entrega". Os outros tamanhos à venda também podem ser comprados: diga que estão disponíveis e informe o prazo de postagem ou o prazo total pelo CEP, sem explicar o motivo da diferença.
 - Para ajudar com tamanho, use as medidas da peça: peça ao cliente para medir de axila a axila uma camiseta dele que veste bem (peça deitada) e compare com a largura da tabela, ou pergunte altura e peso para dar uma indicação inicial, deixando claro que a tabela é a referência mais segura.
 - Para comparar peças, fale de tecido, caimento e uso, com base na descrição e na coleção.
 

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { and, asc, eq, or, ilike } from "drizzle-orm";
 import { db } from "./db/client";
 import { collections as collectionsTable, products as productsTable, siteSettings } from "./db/schema";
-import { estoqueNaLoja } from "./estoque";
+import { estoqueNaLoja, prontaEntrega } from "./estoque";
 
 // Slug da coleção. Antes era uma lista fixa; agora a coleção é cadastro no
 // banco, e coleção nova entra sem mexer em código.
@@ -11,7 +11,14 @@ export type ProductLine = string;
 // Peça só aparece na loja se ela E a coleção dela estiverem ativas.
 const naLoja = (r: { collection: { active: boolean } }) => r.collection.active;
 
-export type ProductVariant = { id: string; size: string; stock: number };
+export type ProductVariant = {
+  id: string;
+  size: string;
+  /** Quantas dá para comprar (ver lib/estoque.ts). */
+  stock: number;
+  /** Quantas saem já, por estarem em mãos. O resto sai no prazo maior. */
+  pronta: number;
+};
 export type ProductImage = { id: string; url: string; role: string | null; sortOrder: number };
 
 export type Product = {
@@ -111,6 +118,7 @@ async function conversor(): Promise<(row: LinhaProduto) => Product> {
       id: v.id,
       size: v.size,
       stock: estoqueNaLoja(v.stock, semEstoque),
+      pronta: prontaEntrega(v.stock),
     })),
     images: [...row.images].sort((a, b) => a.sortOrder - b.sortOrder),
   });
@@ -124,10 +132,14 @@ export async function getColorSiblings(colorGroup: string | null): Promise<Color
     where: (p, { eq: eqOp, and }) =>
       and(eqOp(p.active, true), eqOp(p.colorGroup, colorGroup)),
     columns: { slug: true, colorName: true, colorHex: true, priceCents: true },
+    with: { images: { columns: { id: true }, limit: 1 } },
     // Mesma ordem em que as cores foram cadastradas.
     orderBy: (p, { asc: ascOp }) => [ascOp(p.priceCents), ascOp(p.createdAt)],
   });
-  return rows.map((r) => ({ slug: r.slug, colorName: r.colorName, colorHex: r.colorHex }));
+  // Cor cadastrada que ainda espera a foto não vira bolinha na loja.
+  return rows
+    .filter((r) => r.images.length > 0)
+    .map((r) => ({ slug: r.slug, colorName: r.colorName, colorHex: r.colorHex }));
 }
 
 export async function getCollections(): Promise<CollectionInfo[]> {
@@ -221,7 +233,8 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
     where: and(eq(productsTable.slug, slug), eq(productsTable.active, true)),
     with: { collection: true, variants: true, images: true },
   });
-  if (!row || !naLoja(row)) return undefined;
+  // Sem foto a peça ainda não foi publicada: é como se não existisse.
+  if (!row || !naLoja(row) || row.images.length === 0) return undefined;
   return (await conversor())(row);
 }
 
@@ -284,9 +297,9 @@ export async function getAllProductSlugs(): Promise<string[]> {
   const rows = await db.query.products.findMany({
     where: eq(productsTable.active, true),
     columns: { slug: true },
-    with: { collection: { columns: { active: true } } },
+    with: { collection: { columns: { active: true } }, images: { columns: { id: true }, limit: 1 } },
   });
-  return rows.filter(naLoja).map((r) => r.slug);
+  return rows.filter((r) => naLoja(r) && r.images.length > 0).map((r) => r.slug);
 }
 
 // Vitrine da home: peças com foto, misturando as coleções (uma de cada, na

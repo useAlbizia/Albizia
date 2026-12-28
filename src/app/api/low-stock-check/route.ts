@@ -7,6 +7,7 @@ import { sendEmail, emailShell } from "@/lib/email";
 import { enviarMotivacao } from "@/lib/motivacao";
 import { lembrarVencimentos } from "@/lib/lembretes";
 import { cobrarChamadosVencidos } from "@/lib/chamados";
+import { horasSemConversa } from "@/lib/planilha";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,22 @@ export async function GET(request: NextRequest) {
   await resumoDiarioErros().catch(falhaTarefa("resumo de erros"));
   // Cobrança dos protocolos de atendimento vencidos e não resolvidos.
   await cobrarChamadosVencidos().catch(falhaTarefa("cobrança de atendimento"));
+
+  // Planilha ligada e muda há horas: o site está com estoque e preço velhos.
+  await horasSemConversa()
+    .then((h) =>
+      h !== null && h > 3
+        ? registrarErro({
+            origem: "servidor",
+            area: "estoque",
+            gravidade: "alta",
+            caminho: "tarefa diária: planilha",
+            mensagem: `A planilha não fala com o site há ${Math.round(h)} horas. Estoque e preço podem estar desatualizados.`,
+            detalhe: "Painel > Planilha mostra como ligar de novo.",
+          })
+        : undefined,
+    )
+    .catch(falhaTarefa("planilha"));
 
   let motivacao: unknown = null;
   try {

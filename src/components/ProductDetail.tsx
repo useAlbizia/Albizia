@@ -8,7 +8,8 @@ import { ProductGallery } from "./ProductGallery";
 import { SizeGuide, type TabelaGuia } from "./SizeGuide";
 import { track } from "@/lib/analytics-client";
 import { precoVitrine } from "@/lib/format";
-import { avisoMaximo } from "@/lib/estoque";
+import { avisoMaximo, mensagemDaPeca, type DiasDePostagem } from "@/lib/estoque";
+import { PrazoPostagem } from "./PrazoPostagem";
 import { AviseMe } from "./AviseMe";
 import { Garantias } from "./Garantias";
 
@@ -17,14 +18,17 @@ export function ProductDetail({
   colorOptions = [],
   guia = null,
   freteGratisCents = 0,
+  prazo,
 }: {
   product: Product;
   colorOptions?: ColorOption[];
   /** Guia de tamanhos do modelo, cadastrado no painel. */
   guia?: TabelaGuia | null;
   freteGratisCents?: number;
+  prazo: DiasDePostagem;
 }) {
-  const inStock = product.variants.find((v) => v.stock > 0);
+  // Começa no tamanho que chega mais rápido.
+  const inStock = product.variants.find((v) => v.pronta > 0) ?? product.variants.find((v) => v.stock > 0);
   const [size, setSize] = useState(inStock?.size ?? product.variants[0]?.size);
   const [qty, setQty] = useState(1);
   // Aviso só quando a pessoa TENTA passar do estoque (pedido do Jair: ao
@@ -53,6 +57,7 @@ export function ProductDetail({
       quantity: Math.min(qty, selectedVariant.stock),
       image: product.images[0]?.url,
       estoque: selectedVariant.stock,
+      pronta: selectedVariant.pronta,
     });
     track({ type: "add_to_cart", productSlug: product.slug });
   }
@@ -164,6 +169,10 @@ export function ProductDetail({
               </p>
             )}
           </div>
+        )}
+
+        {canAdd && selectedVariant && (
+          <PrazoPostagem mensagem={mensagemDaPeca(qty, selectedVariant.pronta, prazo)} className="mt-6 max-w-md" />
         )}
 
         {emBreve ? (

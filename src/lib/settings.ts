@@ -20,6 +20,7 @@ export type SiteSettings = {
   lowStockThreshold: number;
   venderSemEstoque: boolean;
   diasPreparo: number;
+  diasPronta: number;
   introEnabled: boolean;
   brandSlideEnabled: boolean;
   brandSlidePosition: "first" | "last";
@@ -43,6 +44,7 @@ const DEFAULTS: SiteSettings = {
   lowStockThreshold: 3,
   venderSemEstoque: false,
   diasPreparo: 0,
+  diasPronta: 0,
   introEnabled: true,
   brandSlideEnabled: true,
   brandSlidePosition: "last",
@@ -69,6 +71,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     lowStockThreshold: row.lowStockThreshold,
     venderSemEstoque: row.venderSemEstoque,
     diasPreparo: row.diasPreparo,
+    diasPronta: row.diasPronta,
     introEnabled: row.introEnabled,
     brandSlideEnabled: row.brandSlideEnabled,
     brandSlidePosition: row.brandSlidePosition === "first" ? "first" : "last",

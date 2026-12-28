@@ -32,6 +32,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     if (firstAdminCancellation && order.status === "paid" && order.paidAt && !order.trackingCode) {
       const items = await tx.select({
         variantId: orderItems.productVariantId,
+        id: orderItems.id,
         quantity: orderItems.quantity,
         aBuscar: orderItems.aBuscar,
       }).from(orderItems).where(eq(orderItems.orderId, orderId)).orderBy(asc(orderItems.productVariantId));
@@ -39,6 +40,8 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       for (const item of items) {
         // Volta só o que saiu do estoque: peça que seria buscada nunca saiu.
         const devolver = item.quantity - item.aBuscar;
+        // A linha desta venda na planilha também precisa ser zerada.
+        await tx.update(orderItems).set({ planilhaCancelar: true }).where(eq(orderItems.id, item.id));
         if (!item.variantId || devolver <= 0) continue;
         await tx.update(productVariants)
           .set({ stock: sql`${productVariants.stock} + ${devolver}` })

@@ -81,10 +81,24 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
       </label>
       <p className="-mt-1 text-[11px] text-content/40">
         Ligado, todos os tamanhos cadastrados ficam à venda, até 10 peças por tamanho em cada pedido. O e-mail de
-        pedido novo diz quais peças buscar no fornecedor. O cliente não vê nenhuma menção a isso.
+        pedido novo diz quais peças buscar no fornecedor. O cliente vê só o prazo, sem o motivo.
       </p>
+      <label htmlFor="diasPronta" className="mt-1 text-[13px] text-content/70">
+        Dias úteis para postar quando todas as peças estão em estoque
+      </label>
+      <input
+        id="diasPronta"
+        name="diasPronta"
+        type="number"
+        step="1"
+        min="0"
+        max="30"
+        defaultValue={settings.diasPronta}
+        className={input}
+      />
+      <p className="-mt-1 text-[11px] text-content/40">A loja mostra “Pronta entrega” com este prazo.</p>
       <label htmlFor="diasPreparo" className="mt-1 text-[13px] text-content/70">
-        Dias úteis entre o pagamento e a postagem
+        Dias úteis para postar quando falta alguma peça
       </label>
       <input
         id="diasPreparo"
@@ -97,8 +111,8 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
         className={input}
       />
       <p className="-mt-1 text-[11px] text-content/40">
-        Somado ao prazo da transportadora no checkout e no chat. Exemplo: com 2, “até 3 dias úteis” vira “até 5 dias
-        úteis”.
+        Vale para o pedido inteiro, que sai em um envio só. Os dois são somados ao prazo da transportadora no checkout
+        e no chat. Fornecedor fechado? Aumente este número até ele voltar.
       </p>
 
       <div className="mt-2 flex items-center gap-4">

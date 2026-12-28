@@ -33,6 +33,7 @@ const settingsSchema = z.object({
   lowStockThreshold: z.coerce.number().int().min(0).default(3),
   venderSemEstoque: z.coerce.boolean().default(false),
   diasPreparo: z.coerce.number().int().min(0).max(30).default(0),
+  diasPronta: z.coerce.number().int().min(0).max(30).default(0),
 });
 
 export async function saveSettings(
@@ -56,8 +57,12 @@ export async function saveSettings(
     lowStockThreshold: formData.get("lowStockThreshold") ?? 3,
     venderSemEstoque: formData.get("venderSemEstoque") ? true : false,
     diasPreparo: formData.get("diasPreparo") ?? 0,
+    diasPronta: formData.get("diasPronta") ?? 0,
   });
   if (!parsed.success) return { error: "Dados inválidos." };
+  if (parsed.data.diasPreparo < parsed.data.diasPronta) {
+    return { error: "O prazo de quando falta peça não pode ser menor que o da pronta entrega." };
+  }
 
   const values = { ...parsed.data, updatedAt: new Date() };
 

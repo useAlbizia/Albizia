@@ -59,3 +59,13 @@ export function proximoDiaUtil(dataIso: string): string {
   for (let i = 0; i < 15 && !ehDiaUtil(iso(d)); i++) d = somarDias(d, 1);
   return iso(d);
 }
+
+/** A data que fica `dias` dias úteis depois de `dataIso` (sem contar ela). */
+export function somarDiasUteisIso(dataIso: string, dias: number): string {
+  let d = new Date(`${dataIso}T12:00:00Z`);
+  for (let faltam = Math.max(0, Math.round(dias)); faltam > 0; ) {
+    d = somarDias(d, 1);
+    if (ehDiaUtil(iso(d))) faltam--;
+  }
+  return iso(d);
+}

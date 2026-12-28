@@ -7,6 +7,7 @@ import { db } from "@/lib/db/client";
 import { orders, orderItems, productVariants, analyticsEvents } from "@/lib/db/schema";
 import type { CartItem } from "@/lib/cart-context";
 import {
+  diasDePreparo,
   quoteMelhorEnvio,
   quoteShipping,
   type CartLine,
@@ -45,6 +46,7 @@ async function linesFromItems(items: CartItem[]): Promise<CartLine[]> {
       lengthCm: v.product.lengthCm,
       widthCm: v.product.widthCm,
       heightCm: v.product.heightCm,
+      estoque: v.stock,
     });
   }
   return linhas;
@@ -65,7 +67,7 @@ export async function quoteFreteAction(
   const options = await quoteMelhorEnvio(cep, lines);
   // Retirada no local entra como mais uma opção, só quando ligada no painel
   // e só junto do frete normal (nunca como única forma de receber).
-  const retirada = options.length > 0 ? await opcaoRetirada() : null;
+  const retirada = options.length > 0 ? await opcaoRetirada(await diasDePreparo(lines)) : null;
   if (options.length > 0) return { options: retirada ? [...options, retirada] : options, flatCents: null };
 
   // Melhor Envio fora do ar, sem token, ou método "frete fixo": o checkout
@@ -190,6 +192,7 @@ async function criarPedidoPendente(
     widthCm: number;
     heightCm: number;
     custoCents: number;
+    estoque: number;
   }[] = [];
 
   for (const item of items) {
@@ -228,6 +231,7 @@ async function criarPedidoPendente(
       widthCm: variant.product.widthCm,
       heightCm: variant.product.heightCm,
       custoCents: variant.product.custoCents,
+      estoque: variant.stock,
     });
   }
 
@@ -252,8 +256,12 @@ async function criarPedidoPendente(
     lengthCm: li.lengthCm,
     widthCm: li.widthCm,
     heightCm: li.heightCm,
+    estoque: li.estoque,
   }));
-  const frete = await quoteShipping(data.zip, subtotalCents, linhasFrete, escolhaCliente);
+  const [frete, diasPreparo] = await Promise.all([
+    quoteShipping(data.zip, subtotalCents, linhasFrete, escolhaCliente),
+    diasDePreparo(linhasFrete),
+  ]);
   if (frete.indisponivel) {
     const { registrarErro } = await import("@/lib/erros");
     await registrarErro({
@@ -328,6 +336,10 @@ async function criarPedidoPendente(
       meServiceId: frete.option?.id ?? null,
       meServiceName: frete.option?.name ?? null,
       meCompany: frete.option?.company ?? null,
+      // O prazo que o cliente viu, para cumprir o prometido mesmo se o
+      // estoque mudar antes de o pagamento cair.
+      diasPreparo,
+      prazoEntregaDias: frete.option?.deliveryDays ?? null,
       // Envelope de envio no dia da venda, para o lucro deste pedido não
       // mudar se o preço do envelope subir depois.
       embalagemCents: await custoEmbalagemPedidoCents(),

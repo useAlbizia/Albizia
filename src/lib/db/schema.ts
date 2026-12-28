@@ -70,6 +70,10 @@ export const products = pgTable("products", {
   colorGroup: text("color_group"),
   colorName: text("color_name").notNull().default(""),
   colorHex: text("color_hex").notNull().default(""),
+  // Qual linha da guia Estoque da planilha é esta peça ("Oversized" e
+  // "Marrom"). Nulo = peça que não está na planilha, só no painel.
+  planilhaPeca: text("planilha_peca"),
+  planilhaCor: text("planilha_cor"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -169,6 +173,11 @@ export const orders = pgTable("orders", {
   embalagemCents: integer("embalagem_cents").notNull().default(0),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   adminCancelledAt: timestamp("admin_cancelled_at", { withTimezone: true }),
+  // O prazo prometido na compra, em dias úteis: até postar, e até chegar.
+  // Fica no pedido porque o estoque muda entre a compra e o pagamento, e o
+  // que vale para o cliente é o que ele viu. Nulo em pedido anterior.
+  diasPreparo: integer("dias_preparo"),
+  prazoEntregaDias: integer("prazo_entrega_dias"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -196,6 +205,12 @@ export const orderItems = pgTable("order_items", {
   // Quantas destas peças não havia no estoque quando o pedido foi pago (só
   // com a venda sem estoque ligada). São as que a equipe precisa buscar.
   aBuscar: integer("a_buscar").notNull().default(0),
+  // Quando esta venda foi vista na guia Vendas da planilha. Até lá, o site
+  // desconta a peça do estoque que a planilha informa.
+  planilhaEm: timestamp("planilha_em", { withTimezone: true }),
+  // Pedido cancelado com a peça de volta ao estoque: a planilha precisa
+  // zerar a linha desta venda.
+  planilhaCancelar: boolean("planilha_cancelar").notNull().default(false),
 });
 
 // Singleton row (id = 1) holding brand/company/contact data shown in the
@@ -299,6 +314,8 @@ export const siteSettings = pgTable("site_settings", {
   // Dias úteis entre o pagamento e a postagem. Somado ao prazo da
   // transportadora em tudo o que o cliente vê.
   diasPreparo: integer("dias_preparo").notNull().default(0),
+  // O mesmo prazo quando todas as peças do pedido já estão em mãos.
+  diasPronta: integer("dias_pronta").notNull().default(0),
   // Prazo para a equipe responder um protocolo de atendimento, em dias úteis.
   atendimentoPrazoDias: integer("atendimento_prazo_dias").notNull().default(2),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -869,3 +886,32 @@ export const limitesUso = pgTable(
   },
   (t) => [primaryKey({ columns: [t.chave, t.janela] })],
 );
+
+/** Uma mudança que a planilha fez no site, ou que ficou esperando. */
+export type MudancaPlanilha = { quando: string; texto: string };
+/** Preço da planilha que o site segurou até alguém confirmar no painel. */
+export type PrecoRetido = { peca: string; de: number; para: number; motivo: string };
+export type EstadoPlanilha = {
+  mudancas: MudancaPlanilha[];
+  retidos: PrecoRetido[];
+  /** Avisos do último retrato: linha repetida, célula com erro etc. */
+  avisos: string[];
+  /** Linhas novas já vistas uma vez: só na segunda viram produto. */
+  novas: string[];
+  /** Avisos que já foram por e-mail, para não repetir. */
+  avisados: string[];
+};
+
+// A ligação com a planilha da equipe (linha única). Só guarda o resumo
+// (hash) da chave: quem ler o banco não consegue se passar pela planilha.
+export const planilhaLigacao = pgTable("planilha_ligacao", {
+  id: integer("id").primaryKey().default(1),
+  chaveHash: text("chave_hash").notNull(),
+  planilhaId: text("planilha_id").notNull().default(""),
+  /** Vendas pagas antes disto não vão para a planilha. */
+  inicioEm: timestamp("inicio_em", { withTimezone: true }).notNull().defaultNow(),
+  ultimaEm: timestamp("ultima_em", { withTimezone: true }),
+  /** Qualquer pessoa com o link abre a planilha? Enquanto sim, preço não muda. */
+  linkAberto: boolean("link_aberto").notNull().default(true),
+  estado: jsonb("estado").$type<EstadoPlanilha>(),
+});

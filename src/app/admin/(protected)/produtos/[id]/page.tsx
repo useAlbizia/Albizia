@@ -10,11 +10,12 @@ import { ImageUploader } from "./ImageUploader";
 import { FichaEditor } from "./FichaEditor";
 import { EscolherGuia } from "./EscolherGuia";
 import { guiaIdDoProduto, listarGuias } from "@/lib/guias";
+import { lerLigacao } from "@/lib/planilha";
 
 export default async function EditProdutoPage(props: PageProps<"/admin/produtos/[id]">) {
   const { id } = await props.params;
 
-  const [product, ficha, insumos, outros, guias, guiaAtual] = await Promise.all([
+  const [product, ficha, insumos, outros, guias, guiaAtual, ligacao] = await Promise.all([
     db.query.products.findFirst({
       where: eq(products.id, id),
       with: { collection: true, variants: true, images: true },
@@ -24,14 +25,23 @@ export default async function EditProdutoPage(props: PageProps<"/admin/produtos/
     db.select({ id: products.id, nome: products.name }).from(products).where(ne(products.id, id)).orderBy(asc(products.name)),
     listarGuias(),
     guiaIdDoProduto(id),
+    lerLigacao(),
   ]);
 
   if (!product) notFound();
   const collections = await getColecoesDoPainel(product.collection.slug);
+  const pelaPlanilha = !!ligacao?.ultimaEm && !!product.planilhaPeca;
 
   return (
     <div>
       <h1 className="mb-8 text-sm uppercase tracking-[0.3em] text-content/60">{product.name}</h1>
+
+      {pelaPlanilha && (
+        <p className="mb-8 max-w-2xl border border-content/30 px-4 py-3 text-[13px] leading-relaxed">
+          O <strong>preço</strong> e o <strong>estoque</strong> desta peça vêm da planilha ({product.planilhaPeca},{" "}
+          {product.planilhaCor}). Mude lá: o que for mudado aqui volta em até 5 minutos.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <EditProductForm product={product} collections={collections} temFicha={ficha.length > 0} />

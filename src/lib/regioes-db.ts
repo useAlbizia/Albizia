@@ -50,10 +50,10 @@ export async function lerRetirada(): Promise<Retirada> {
 
 /** A opção "Retirar no local" no checkout, id 0, quando a retirada está ligada. */
 export const ID_RETIRADA = 0;
-export async function opcaoRetirada() {
+export async function opcaoRetirada(diasPreparo = 0) {
   const r = await lerRetirada();
   if (!r.ativo) return null;
-  return { id: ID_RETIRADA, name: "Retirar no local", company: "ALBIZIA", priceCents: 0, deliveryDays: r.prazoDias };
+  return { id: ID_RETIRADA, name: "Retirar no local", company: "ALBIZIA", priceCents: 0, deliveryDays: Math.max(r.prazoDias, diasPreparo) };
 }
 
 export type VendaRegiao = { uf: string; nome: string; pedidos: number; totalCents: number };

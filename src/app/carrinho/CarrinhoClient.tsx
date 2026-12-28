@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
-import { avisoMaximo } from "@/lib/estoque";
+import { avisoMaximo, mensagemDoPedido } from "@/lib/estoque";
+import { PrazoPostagem } from "@/components/PrazoPostagem";
 import { type ShippingConfig } from "@/lib/shipping-calc";
 
 function money(reais: number): string {
@@ -40,7 +41,7 @@ function FreeShippingBar({ subtotalCents, shipping }: { subtotalCents: number; s
 }
 
 export function CarrinhoClient({ shipping }: { shipping: ShippingConfig }) {
-  const { items, removeItem, setQuantity, totalPrice } = useCart();
+  const { items, removeItem, setQuantity, totalPrice, prazo } = useCart();
   // Item em que a pessoa tentou passar do estoque (para mostrar o aviso só nele).
   const [passou, setPassou] = useState<string | null>(null);
 
@@ -141,6 +142,12 @@ export function CarrinhoClient({ shipping }: { shipping: ShippingConfig }) {
         <p className="text-sm uppercase tracking-[0.15em] text-content/60">Subtotal</p>
         <p className="text-lg">{money(totalPrice)}</p>
       </div>
+      {prazo && (
+        <PrazoPostagem
+          mensagem={mensagemDoPedido(items.map((i) => ({ quantity: i.quantity, pronta: i.pronta ?? 0 })), prazo)}
+          className="mt-6"
+        />
+      )}
 
       <Link
         href="/checkout"

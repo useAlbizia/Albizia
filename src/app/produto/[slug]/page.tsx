@@ -101,6 +101,7 @@ export default async function ProdutoPage(props: PageProps<"/produto/[slug]">) {
         key={product.slug}
         freteGratisCents={settings.freeShippingThresholdCents}
         product={product}
+        prazo={{ pronta: settings.diasPronta, completo: settings.diasPreparo }}
         colorOptions={colorOptions}
         guia={guia ? { cols: guia.colunas, rows: guia.linhas, obs: guia.observacao } : null}
       />

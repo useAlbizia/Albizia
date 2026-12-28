@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { registrarErro } from "@/lib/erros";
 import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
@@ -227,6 +228,8 @@ export async function POST(request: NextRequest) {
     // Send confirmation emails only on the first transition to paid, and
     // outside the DB transaction (email must never hold or fail the tx).
     if (justPaid) {
+      // O estoque mudou: a próxima visita já vê o prazo certo destas peças.
+      revalidatePath("/produto/[slug]", "page");
       await db
         .insert(analyticsEvents)
         .values({ type: "order_paid", valueCents: order.totalCents })

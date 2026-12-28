@@ -14,6 +14,10 @@ import { computeShipping, type ShippingConfig, type ShippingOption } from "@/lib
 import { PaymentStep } from "./PaymentStep";
 import { OrderSummary } from "./OrderSummary";
 import { SeloCompraSegura } from "@/components/CompraSegura";
+import { PrazoPostagem } from "@/components/PrazoPostagem";
+import { mensagemDoPedido } from "@/lib/estoque";
+import { somarDiasUteisIso } from "@/lib/dias-uteis";
+import { isoDay } from "@/lib/format";
 
 const initialState: CheckoutState = {};
 
@@ -42,6 +46,14 @@ function formatDocumentoDigitando(v: string): string {
     .replace(/(\d{4})(\d{1,2})$/, "$1-$2");
 }
 
+/** "terça, 05/01": o último dia do prazo para quem paga hoje. */
+function chegaAte(dias: number): string {
+  const dia = somarDiasUteisIso(isoDay(new Date()), dias);
+  return new Date(`${dia}T12:00:00Z`)
+    .toLocaleDateString("pt-BR", { timeZone: "UTC", weekday: "long", day: "2-digit", month: "2-digit" })
+    .replace("-feira", "");
+}
+
 export function CheckoutClient({
   method,
   shipping,
@@ -51,7 +63,7 @@ export function CheckoutClient({
   shipping: ShippingConfig;
   publicKey: string;
 }) {
-  const { items, totalPrice } = useCart();
+  const { items, totalPrice, prazo } = useCart();
   const action = createPendingOrder.bind(null, items);
   const [state, formAction, pending] = useActionState(action, initialState);
 
@@ -381,7 +393,9 @@ export function CheckoutClient({
                       <span className="block text-[12px] text-content/50">
                         {o.deliveryDays === null
                           ? "prazo informado pela transportadora"
-                          : `até ${o.deliveryDays} ${o.deliveryDays === 1 ? "dia útil" : "dias úteis"}`}
+                          : `até ${o.deliveryDays} ${o.deliveryDays === 1 ? "dia útil" : "dias úteis"} · pagando hoje, ${
+                              o.id === 0 ? "pronto" : "chega"
+                            } até ${chegaAte(o.deliveryDays)}`}
                       </span>
                       {o.campanha && (
                         <span className="mt-0.5 block text-[12px] font-semibold text-content">Promoção: {o.campanha}</span>
@@ -392,6 +406,12 @@ export function CheckoutClient({
                 </label>
               );
             })}
+            {prazo && (
+              <PrazoPostagem
+                mensagem={mensagemDoPedido(items.map((i) => ({ quantity: i.quantity, pronta: i.pronta ?? 0 })), prazo)}
+                className="mt-2"
+              />
+            )}
           </fieldset>
         )}
 

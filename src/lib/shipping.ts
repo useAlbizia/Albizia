@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db/client";
 import { siteSettings } from "./db/schema";
 import { computeShipping, type ShippingConfig, type ShippingOption } from "./shipping-calc";
+import { diasDePostagem, prontaEntrega, type DiasDePostagem } from "./estoque";
 import {
   meBaseUrl,
   normalizeEnvironment,
@@ -210,6 +211,8 @@ export type CartLine = {
   lengthCm: number;
   widthCm: number;
   heightCm: number;
+  /** Contagem do tamanho no banco: decide se o pedido é pronta entrega. */
+  estoque: number;
 };
 
 /**
@@ -243,17 +246,25 @@ export function packageFor(lines: CartLine[], s: ShippingSettings): MeVolume {
   };
 }
 
-/** Dias úteis entre o pagamento e a postagem. Nunca falha: erro vira 0. */
-async function diasDePreparo(): Promise<number> {
+/** Os dois prazos de postagem do painel. Nunca falha: erro vira 0. */
+export async function lerDiasDePostagem(): Promise<DiasDePostagem> {
   try {
     const row = await db.query.siteSettings.findFirst({
       where: eq(siteSettings.id, 1),
-      columns: { diasPreparo: true },
+      columns: { diasPreparo: true, diasPronta: true },
     });
-    return Math.max(0, row?.diasPreparo ?? 0);
+    return { pronta: Math.max(0, row?.diasPronta ?? 0), completo: Math.max(0, row?.diasPreparo ?? 0) };
   } catch {
-    return 0;
+    return { pronta: 0, completo: 0 };
   }
+}
+
+/** Dias úteis até postar ESTAS peças, pelo que há em mãos agora. */
+export async function diasDePreparo(lines: CartLine[]): Promise<number> {
+  return diasDePostagem(
+    lines.map((l) => ({ quantity: l.quantity, pronta: prontaEntrega(l.estoque) })),
+    await lerDiasDePostagem(),
+  );
 }
 
 // Live quote from Melhor Envio for one destination CEP. Returns [] on any
@@ -318,9 +329,9 @@ export async function quoteMelhorEnvio(
     }>;
     // Prazo extra por região (painel: Entrega e frete > Prazo por região),
     // somado ao prazo da transportadora no que o cliente vê.
-    // Os dias de preparo (painel: Conteúdo > Estoque) valem para todo pedido e
-    // somam com a região: um é a loja, o outro é a estrada.
-    const [regiao, preparo, campanhas] = await Promise.all([diasExtraPara(to), diasDePreparo(), campanhasAtivas()]);
+    // Os dias de preparo (painel: Conteúdo > Estoque) dependem de as peças
+    // estarem em mãos e somam com a região: um é a loja, o outro é a estrada.
+    const [regiao, preparo, campanhas] = await Promise.all([diasExtraPara(to), diasDePreparo(lines), campanhasAtivas()]);
     const extra = regiao + preparo;
     const hoje = isoDay(new Date());
     return data
@@ -374,7 +385,7 @@ export async function quoteShipping(
   // Retirada no local (id 0): só vale se estiver ligada no painel; desligada,
   // a escolha é ignorada e segue o frete normal.
   if (chosenServiceId === ID_RETIRADA) {
-    const retirada = await opcaoRetirada();
+    const retirada = await opcaoRetirada(await diasDePreparo(lines));
     if (retirada) return { cents: 0, option: retirada };
   }
 

@@ -5,7 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/lib/cart-context";
-import { avisoMaximo } from "@/lib/estoque";
+import { avisoMaximo, mensagemDoPedido } from "@/lib/estoque";
+import { PrazoPostagem } from "./PrazoPostagem";
 import { CompreJunto } from "./CompreJunto";
 
 function money(reais: number): string {
@@ -13,7 +14,7 @@ function money(reais: number): string {
 }
 
 export function CartDrawer() {
-  const { items, isOpen, closeCart, setQuantity, removeItem, totalPrice, totalCount } = useCart();
+  const { items, isOpen, closeCart, setQuantity, removeItem, totalPrice, totalCount, prazo } = useCart();
   // Item em que a pessoa tentou passar do estoque (para mostrar o aviso só nele).
   const [passou, setPassou] = useState<string | null>(null);
 
@@ -147,6 +148,12 @@ export function CartDrawer() {
                     </span>
                     <span className="text-lg">{money(totalPrice)}</span>
                   </div>
+                  {prazo && (
+                    <PrazoPostagem
+                      mensagem={mensagemDoPedido(items.map((i) => ({ quantity: i.quantity, pronta: i.pronta ?? 0 })), prazo)}
+                      className="mb-4"
+                    />
+                  )}
                   <Link
                     href="/checkout"
                     onClick={closeCart}

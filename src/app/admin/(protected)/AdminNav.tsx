@@ -45,6 +45,7 @@ const GROUPS: Group[] = [
     title: "Loja",
     items: [
       { href: "/admin/produtos", label: "Produtos" },
+      { href: "/admin/planilha", label: "Planilha" },
       { href: "/admin/insumos", label: "Insumos" },
       { href: "/admin/guias", label: "Guias de tamanho" },
       { href: "/admin/cupons", label: "Cupons" },

@@ -5,8 +5,9 @@ import { db } from "./db/client";
 import { orders } from "./db/schema";
 import { sendEmail, emailShell, money, SITE, esc } from "./email";
 import { getSiteSettings } from "./settings";
-import { somarDiasUteis } from "./chamados";
-import { brtDayStartUtc } from "./metrics";
+import { ID_RETIRADA } from "./regioes-db";
+import { somarDiasUteisIso } from "./dias-uteis";
+import { isoDay } from "./format";
 
 type OrderWithItems = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 
@@ -51,6 +52,26 @@ export function trackLink(orderNumber: number, email: string): string {
   return `${SITE.replace(/\/$/, "")}/acompanhar?${p.toString()}`;
 }
 
+/** "sexta-feira, 08/01", contando dias úteis e feriados a partir do pagamento. */
+function diaLimite(order: OrderWithItems, dias: number): string {
+  const dia = somarDiasUteisIso(isoDay(order.paidAt ?? new Date()), dias);
+  return new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+  });
+}
+
+/** O prazo combinado na compra, no recibo do cliente. */
+function prazoHtml(order: OrderWithItems): string {
+  if (!order.prazoEntregaDias) return "";
+  const retirada = order.meServiceId === ID_RETIRADA;
+  return `<p style="font-size:14px;line-height:1.6;color:#55534e;"><strong style="color:#121212;">${
+    retirada ? "Pronto para retirar" : "Previsão de entrega"
+  }:</strong> até ${diaLimite(order, order.prazoEntregaDias)}.</p>`;
+}
+
 async function customerReceipt(order: OrderWithItems): Promise<boolean> {
   return sendEmail({
     to: order.customerEmail,
@@ -58,6 +79,7 @@ async function customerReceipt(order: OrderWithItems): Promise<boolean> {
     html: emailShell(
       "Pagamento confirmado",
       `<p style="font-size:14px;line-height:1.6;color:#55534e;">Olá, ${esc(order.customerName)}. Recebemos a confirmação do seu pagamento e seu pedido já está sendo preparado.</p>
+       ${prazoHtml(order)}
        ${summaryHtml(order)}
        <div style="text-align:center;margin:28px 0 8px;">
          <a href="${trackLink(order.orderNumber, order.customerEmail)}" style="display:inline-block;background:#121212;color:#f2ede5;text-decoration:none;padding:14px 32px;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Acompanhar pedido</a>
@@ -73,9 +95,12 @@ async function customerReceipt(order: OrderWithItems): Promise<boolean> {
  */
 async function tarefasDaEquipe(order: OrderWithItems): Promise<string> {
   const faltam = order.items.filter((i) => i.aBuscar > 0);
-  const dias = await getSiteSettings()
-    .then((s) => s.diasPreparo)
-    .catch(() => 0);
+  // Pedido antigo não guardava o prazo: vale o maior do painel.
+  const dias =
+    order.diasPreparo ??
+    (await getSiteSettings()
+      .then((s) => s.diasPreparo)
+      .catch(() => 0));
   const linhas: string[] = [];
   if (faltam.length > 0) {
     linhas.push(
@@ -85,16 +110,7 @@ async function tarefasDaEquipe(order: OrderWithItems): Promise<string> {
     );
   }
   if (dias > 0) {
-    // Meio-dia de Brasília do dia do pagamento: o servidor conta em UTC, e um
-    // Pix às 22h de sexta cairia no sábado e erraria o dia da semana.
-    const meioDia = new Date(brtDayStartUtc(order.paidAt ?? new Date()).getTime() + 12 * 3600_000);
-    const limite = somarDiasUteis(meioDia, dias).toLocaleDateString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-      weekday: "long",
-      day: "2-digit",
-      month: "2-digit",
-    });
-    linhas.push(`<strong>Postar até:</strong> ${limite}.`);
+    linhas.push(`<strong>Postar até:</strong> ${diaLimite(order, dias)}.`);
   }
   if (linhas.length === 0) return "";
   return `<div style="border:1px solid #121212;padding:14px 16px;margin:16px 0;font-size:14px;line-height:1.6;color:#121212;">${linhas.join("<br>")}</div>`;
