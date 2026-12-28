@@ -193,6 +193,9 @@ export const orderItems = pgTable("order_items", {
   // vendas antigas não pode mudar sozinho. Nulo em pedido anterior a este
   // campo; aí a conta usa o custo atual do produto e avisa.
   unitCostCents: integer("unit_cost_cents"),
+  // Quantas destas peças não havia no estoque quando o pedido foi pago (só
+  // com a venda sem estoque ligada). São as que a equipe precisa buscar.
+  aBuscar: integer("a_buscar").notNull().default(0),
 });
 
 // Singleton row (id = 1) holding brand/company/contact data shown in the
@@ -290,6 +293,12 @@ export const siteSettings = pgTable("site_settings", {
   // A variant at or below this stock count is flagged "low" on the dashboard
   // and in the daily low-stock alert email.
   lowStockThreshold: integer("low_stock_threshold").notNull().default(3),
+  // Ligado: todo tamanho cadastrado fica à venda, mesmo com estoque zero, e
+  // a equipe busca a peça depois da venda (order_items.a_buscar).
+  venderSemEstoque: boolean("vender_sem_estoque").notNull().default(false),
+  // Dias úteis entre o pagamento e a postagem. Somado ao prazo da
+  // transportadora em tudo o que o cliente vê.
+  diasPreparo: integer("dias_preparo").notNull().default(0),
   // Prazo para a equipe responder um protocolo de atendimento, em dias úteis.
   atendimentoPrazoDias: integer("atendimento_prazo_dias").notNull().default(2),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

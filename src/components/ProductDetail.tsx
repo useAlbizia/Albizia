@@ -8,6 +8,7 @@ import { ProductGallery } from "./ProductGallery";
 import { SizeGuide, type TabelaGuia } from "./SizeGuide";
 import { track } from "@/lib/analytics-client";
 import { precoVitrine } from "@/lib/format";
+import { avisoMaximo } from "@/lib/estoque";
 import { AviseMe } from "./AviseMe";
 import { Garantias } from "./Garantias";
 
@@ -159,7 +160,7 @@ export function ProductDetail({
             {/* Antes o + só parava, sem explicar (relato do Jair). */}
             {passouEstoque && qty >= maxQty && (
               <p className="mt-2 text-[12px] text-content/70">
-                {maxQty === 1 ? "Só resta 1 peça" : `Só temos ${maxQty} peças`} deste tamanho em estoque.
+                {avisoMaximo(maxQty)}
               </p>
             )}
           </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/lib/cart-context";
+import { avisoMaximo } from "@/lib/estoque";
 import { type ShippingConfig } from "@/lib/shipping-calc";
 
 function money(reais: number): string {
@@ -121,7 +122,7 @@ export function CarrinhoClient({ shipping }: { shipping: ShippingConfig }) {
                   </button>
                 </div>
 {passou === `${item.slug}|${item.size}` && item.estoque != null && item.quantity >= item.estoque && (
-  <p className="mt-1 text-[12px] font-medium">Só temos {item.estoque} deste tamanho em estoque.</p>
+  <p className="mt-1 text-[12px] font-medium">{avisoMaximo(item.estoque)}</p>
 )}
                 <button
                   onClick={() => removeItem(item.slug, item.size)}

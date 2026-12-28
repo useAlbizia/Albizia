@@ -15,6 +15,8 @@ import {
 import { validateCoupon, type CouponResult } from "@/lib/coupons";
 import { isValidDocument, onlyDigits } from "@/lib/fiscal";
 import { custoEmbalagemPedidoCents } from "@/lib/ficha";
+import { getSiteSettings } from "@/lib/settings";
+import { avisoMaximo, estoqueNaLoja } from "@/lib/estoque";
 
 /**
  * As linhas do carrinho com peso e medida, lidas do BANCO.
@@ -168,10 +170,13 @@ async function criarPedidoPendente(
   const data = parsed.data;
 
   const variantIds = [...new Set(items.map((i) => i.variantId))];
-  const variants = await db.query.productVariants.findMany({
-    where: inArray(productVariants.id, variantIds),
-    with: { product: true },
-  });
+  const [variants, { venderSemEstoque }] = await Promise.all([
+    db.query.productVariants.findMany({
+      where: inArray(productVariants.id, variantIds),
+      with: { product: true },
+    }),
+    getSiteSettings(),
+  ]);
 
   const lineItems: {
     variantId: string;
@@ -202,8 +207,14 @@ async function criarPedidoPendente(
     if (variant.product.priceCents <= 0) {
       return { error: `${variant.product.name} ainda não está à venda. Remova do carrinho para continuar.` };
     }
-    if (variant.stock < item.quantity) {
-      return { error: `Estoque insuficiente para ${variant.product.name} (${variant.size}).` };
+    const maximo = estoqueNaLoja(variant.stock, venderSemEstoque);
+    if (maximo < item.quantity) {
+      return {
+        error:
+          maximo > 0
+            ? `${variant.product.name} (${variant.size}): ${avisoMaximo(maximo)}`
+            : `Estoque insuficiente para ${variant.product.name} (${variant.size}).`,
+      };
     }
     lineItems.push({
       variantId: variant.id,

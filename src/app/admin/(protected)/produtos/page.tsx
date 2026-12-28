@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { db } from "@/lib/db/client";
 import { brl } from "@/lib/format";
+import { getSiteSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProdutosPage() {
+  const { venderSemEstoque } = await getSiteSettings();
   const rows = await db.query.products.findMany({
     with: {
       collection: true,
@@ -79,7 +81,9 @@ export default async function AdminProdutosPage() {
                   <td className="py-3 pr-4 text-content/60">{p.collection.name}</td>
                   <td className="py-3 pr-4 text-content/60">{brl(p.priceCents)}</td>
                   <td className="py-3 pr-4 text-content/60">
-                    {totalStock === 0 ? (
+                    {venderSemEstoque ? (
+                      totalStock
+                    ) : totalStock === 0 ? (
                       <span className="text-red-600 dark:text-red-400">esgotado</span>
                     ) : totalStock <= 3 ? (
                       <span className="text-amber-600 dark:text-amber-400">{totalStock} (baixo)</span>

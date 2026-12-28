@@ -4,6 +4,9 @@ import { eq } from "drizzle-orm";
 import { db } from "./db/client";
 import { orders } from "./db/schema";
 import { sendEmail, emailShell, money, SITE, esc } from "./email";
+import { getSiteSettings } from "./settings";
+import { somarDiasUteis } from "./chamados";
+import { brtDayStartUtc } from "./metrics";
 
 type OrderWithItems = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 
@@ -65,6 +68,39 @@ async function customerReceipt(order: OrderWithItems): Promise<boolean> {
 }
 
 /**
+ * O que a equipe precisa fazer neste pedido: buscar as peças que faltam e
+ * postar até o dia que cumpre o prazo mostrado ao cliente.
+ */
+async function tarefasDaEquipe(order: OrderWithItems): Promise<string> {
+  const faltam = order.items.filter((i) => i.aBuscar > 0);
+  const dias = await getSiteSettings()
+    .then((s) => s.diasPreparo)
+    .catch(() => 0);
+  const linhas: string[] = [];
+  if (faltam.length > 0) {
+    linhas.push(
+      `<strong>Buscar no fornecedor:</strong> ${faltam
+        .map((i) => `${i.aBuscar}x ${esc(i.productName)} (${esc(i.size)})`)
+        .join("; ")}. Pelo estoque do painel, não temos essa quantidade.`,
+    );
+  }
+  if (dias > 0) {
+    // Meio-dia de Brasília do dia do pagamento: o servidor conta em UTC, e um
+    // Pix às 22h de sexta cairia no sábado e erraria o dia da semana.
+    const meioDia = new Date(brtDayStartUtc(order.paidAt ?? new Date()).getTime() + 12 * 3600_000);
+    const limite = somarDiasUteis(meioDia, dias).toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+    });
+    linhas.push(`<strong>Postar até:</strong> ${limite}.`);
+  }
+  if (linhas.length === 0) return "";
+  return `<div style="border:1px solid #121212;padding:14px 16px;margin:16px 0;font-size:14px;line-height:1.6;color:#121212;">${linhas.join("<br>")}</div>`;
+}
+
+/**
  * Reenvia só o recibo do cliente.
  *
  * Existe para o caso do e-mail digitado errado: depois de corrigir o endereço
@@ -99,6 +135,7 @@ export async function sendOrderPaidEmails(orderId: string): Promise<void> {
         `Novo pedido #${order.orderNumber}`,
         `<p style="font-size:14px;color:#55534e;">${esc(order.customerName)} · ${esc(order.customerEmail)} · ${esc(order.customerPhone)}</p>
          <p style="font-size:13px;color:#8a857c;">${esc(addr.street)}, ${esc(addr.number)}${addr.complement ? ", " + esc(addr.complement) : ""} · ${esc(addr.neighborhood)} · ${esc(addr.city)}/${esc(addr.state)} · ${esc(addr.zip)}</p>
+         ${await tarefasDaEquipe(order)}
          ${summaryHtml(order)}`
       ),
     });

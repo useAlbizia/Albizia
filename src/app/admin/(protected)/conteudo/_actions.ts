@@ -31,6 +31,8 @@ const settingsSchema = z.object({
   announcementText: z.string().max(160).default(""),
   announcementActive: z.coerce.boolean().default(false),
   lowStockThreshold: z.coerce.number().int().min(0).default(3),
+  venderSemEstoque: z.coerce.boolean().default(false),
+  diasPreparo: z.coerce.number().int().min(0).max(30).default(0),
 });
 
 export async function saveSettings(
@@ -52,6 +54,8 @@ export async function saveSettings(
     announcementText: formData.get("announcementText") ?? "",
     announcementActive: formData.get("announcementActive") ? true : false,
     lowStockThreshold: formData.get("lowStockThreshold") ?? 3,
+    venderSemEstoque: formData.get("venderSemEstoque") ? true : false,
+    diasPreparo: formData.get("diasPreparo") ?? 0,
   });
   if (!parsed.success) return { error: "Dados inválidos." };
 

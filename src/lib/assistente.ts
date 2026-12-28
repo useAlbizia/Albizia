@@ -13,6 +13,7 @@ import { GUIA_CAMISETA, GUIA_MODA_PRAIA } from "./guia-padrao";
 import { isoDay } from "./format";
 import { chatForaDoAr, clienteClaude, MODEL_FAST, sanitizeReply, type ChatMessage, type ChatReply, type Encaminhamento } from "./ai";
 import { prazoEmDias } from "./chamados";
+import { estoqueNaLoja } from "./estoque";
 
 // Assistente da loja (Albi).
 //
@@ -98,7 +99,9 @@ async function montarConhecimento(): Promise<string> {
     .sort((a, b) => a.collection.sortOrder - b.collection.sortOrder || a.createdAt.getTime() - b.createdAt.getTime());
 
   const linhasProdutos = visiveis.map((p) => {
-    const tams = [...p.variants].sort((a, b) => posTam(a.size) - posTam(b.size));
+    const tams = [...p.variants]
+      .sort((a, b) => posTam(a.size) - posTam(b.size))
+      .map((v) => ({ size: v.size, stock: estoqueNaLoja(v.stock, settings.venderSemEstoque) }));
     const aVenda = tams.filter((v) => v.stock > 0);
     const esgotados = tams.filter((v) => v.stock <= 0).map((v) => v.size);
     const disp = p.priceCents <= 0
@@ -106,7 +109,7 @@ async function montarConhecimento(): Promise<string> {
       : aVenda.length === 0
         ? "ESGOTADO em todos os tamanhos (não ofereça)"
         : `tamanhos à venda: ${aVenda
-            .map((v) => (v.stock <= limite ? `${v.size} (últimas unidades)` : v.size))
+            .map((v) => (!settings.venderSemEstoque && v.stock <= limite ? `${v.size} (últimas unidades)` : v.size))
             .join(", ")}${esgotados.length ? `; esgotado: ${esgotados.join(", ")}` : ""}`;
     const outrasCores = p.colorGroup
       ? visiveis
@@ -212,7 +215,11 @@ ${promocoes.join("\n") || "Nenhuma promoção anunciada no momento."}
 - Pix aprova na hora. Boleto pode levar até 3 dias úteis para compensar.
 - Cupom de desconto: há um campo "Cupom" no checkout. Só fale de cupons anunciados acima; nunca invente código.
 - Frete: ${freteInfo}
-- O prazo de entrega da transportadora conta a partir da postagem.
+- ${
+    settings.diasPreparo > 0
+      ? "O prazo de entrega mostrado no checkout e pela ferramenta calcular_frete é o total, contado a partir da confirmação do pagamento."
+      : "O prazo de entrega da transportadora conta a partir da postagem."
+  }
 - Depois de pago, o cliente recebe e-mail de confirmação e, quando a peça é postada, outro e-mail com o código de rastreio.
 - Acompanhar pedido: página /acompanhar (número do pedido e e-mail usado na compra), ou na área /conta para quem tem cadastro. A ferramenta consultar_pedido faz a mesma consulta.
 - Situações do pedido: aguardando pagamento; pago (em preparação); enviado (com rastreio); cancelado; reembolsado.
@@ -413,6 +420,7 @@ Como conversar
 Recomendações e tamanhos
 - Recomende só peças da lista "PEÇAS À VENDA AGORA" e só em tamanhos à venda. Se pedirem cor, peça ou tamanho que não existe ou esgotou, diga com franqueza e ofereça a alternativa mais próxima.
 - "Últimas unidades" pode ser mencionado com naturalidade quando for verdade. Nunca diga a quantidade exata em estoque.
+- Não afirme que uma peça está em estoque ou é pronta entrega. Se perguntarem, diga que o tamanho está disponível para compra e informe o prazo total de entrega pelo CEP.
 - Para ajudar com tamanho, use as medidas da peça: peça ao cliente para medir de axila a axila uma camiseta dele que veste bem (peça deitada) e compare com a largura da tabela, ou pergunte altura e peso para dar uma indicação inicial, deixando claro que a tabela é a referência mais segura.
 - Para comparar peças, fale de tecido, caimento e uso, com base na descrição e na coleção.
 

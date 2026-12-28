@@ -41,7 +41,13 @@ const ShieldIcon = (
   </svg>
 );
 
-export function Footer({ settings }: { settings: SiteSettings }) {
+/** Só o que o rodapé mostra: o que vai para o navegador fica visível no código da página. */
+export type DadosRodape = Pick<
+  SiteSettings,
+  "companyName" | "cnpj" | "address" | "contactEmail" | "instagram" | "facebook" | "tiktok" | "whatsapp"
+>;
+
+export function Footer({ settings }: { settings: DadosRodape }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) return null;
 

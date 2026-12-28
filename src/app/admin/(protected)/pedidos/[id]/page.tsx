@@ -139,6 +139,11 @@ export default async function PedidoDetailPage(props: PageProps<"/admin/pedidos/
             <div key={item.id} className="flex justify-between py-3 text-sm">
               <span className="text-content/70">
                 {item.productName} ({item.size}) × {item.quantity}
+                {item.aBuscar > 0 && order.status === "paid" && (
+                  <span className="mt-1 block text-[12px] text-amber-700 dark:text-amber-300">
+                    Buscar no fornecedor: {item.aBuscar}
+                  </span>
+                )}
               </span>
               <span>{brl(item.unitPriceCents * item.quantity)}</span>
             </div>

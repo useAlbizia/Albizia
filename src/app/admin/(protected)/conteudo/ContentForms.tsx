@@ -70,6 +70,36 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
       <p className="-mt-1 text-[11px] text-content/40">
         Tamanhos com esta quantidade ou menos aparecem como “estoque baixo” no painel e no alerta diário.
       </p>
+      <label className="flex items-center gap-2 text-[13px] text-content/70">
+        <input
+          type="checkbox"
+          name="venderSemEstoque"
+          defaultChecked={settings.venderSemEstoque}
+          className="h-4 w-4 accent-content"
+        />
+        Vender mesmo sem estoque
+      </label>
+      <p className="-mt-1 text-[11px] text-content/40">
+        Ligado, todos os tamanhos cadastrados ficam à venda, até 10 peças por tamanho em cada pedido. O e-mail de
+        pedido novo diz quais peças buscar no fornecedor. O cliente não vê nenhuma menção a isso.
+      </p>
+      <label htmlFor="diasPreparo" className="mt-1 text-[13px] text-content/70">
+        Dias úteis entre o pagamento e a postagem
+      </label>
+      <input
+        id="diasPreparo"
+        name="diasPreparo"
+        type="number"
+        step="1"
+        min="0"
+        max="30"
+        defaultValue={settings.diasPreparo}
+        className={input}
+      />
+      <p className="-mt-1 text-[11px] text-content/40">
+        Somado ao prazo da transportadora no checkout e no chat. Exemplo: com 2, “até 3 dias úteis” vira “até 5 dias
+        úteis”.
+      </p>
 
       <div className="mt-2 flex items-center gap-4">
         <button type="submit" disabled={pending} className="border border-content px-6 py-3 text-[13px] uppercase tracking-[0.2em] transition-colors hover:bg-content hover:text-surface disabled:opacity-50">

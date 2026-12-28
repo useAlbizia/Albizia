@@ -97,6 +97,7 @@ export function CompreJunto() {
                     variantId: v.id,
                     quantity: 1,
                     image: foto,
+                    estoque: v.stock,
                   })
                 }
                 className="border border-content/25 px-2 py-1 text-[11px] uppercase tracking-[0.05em] transition-colors hover:border-content hover:bg-content hover:text-surface"

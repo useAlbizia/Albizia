@@ -302,6 +302,13 @@
       "when": 1798014528191,
       "tag": "0042_banner_foto_celular",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798473704823,
+      "tag": "0043_venda_sem_estoque",
+      "breakpoints": true
     }
   ]
 }

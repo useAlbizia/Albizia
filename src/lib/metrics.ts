@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { db } from "./db/client";
 import { orders, orderItems, productVariants, products } from "./db/schema";
 
@@ -163,6 +163,23 @@ export async function getFinanceReport(days: number): Promise<FinanceReport> {
       revenueCents: Number(t.revenueCents),
     })),
   };
+}
+
+/** Peças vendidas sem estoque que ainda faltam buscar (pedidos pagos, não enviados). */
+export async function getPecasABuscar() {
+  const rows = await db
+    .select({
+      productName: orderItems.productName,
+      size: orderItems.size,
+      quantidade: sql<number>`sum(${orderItems.aBuscar})`,
+      pedidos: sql<string>`string_agg('#' || ${orders.orderNumber}, ', ' order by ${orders.orderNumber})`,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(eq(orders.status, "paid"), gt(orderItems.aBuscar, 0)))
+    .groupBy(orderItems.productName, orderItems.size)
+    .orderBy(orderItems.productName, orderItems.size);
+  return rows.map((r) => ({ ...r, quantidade: Number(r.quantidade) }));
 }
 
 // Variants at/below the low-stock threshold, with product name — used by both

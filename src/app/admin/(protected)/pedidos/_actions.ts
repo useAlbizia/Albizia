@@ -33,12 +33,15 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       const items = await tx.select({
         variantId: orderItems.productVariantId,
         quantity: orderItems.quantity,
+        aBuscar: orderItems.aBuscar,
       }).from(orderItems).where(eq(orderItems.orderId, orderId)).orderBy(asc(orderItems.productVariantId));
 
       for (const item of items) {
-        if (!item.variantId) continue;
+        // Volta só o que saiu do estoque: peça que seria buscada nunca saiu.
+        const devolver = item.quantity - item.aBuscar;
+        if (!item.variantId || devolver <= 0) continue;
         await tx.update(productVariants)
-          .set({ stock: sql`${productVariants.stock} + ${item.quantity}` })
+          .set({ stock: sql`${productVariants.stock} + ${devolver}` })
           .where(eq(productVariants.id, item.variantId));
       }
     }

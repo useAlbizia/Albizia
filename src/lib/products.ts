@@ -1,6 +1,8 @@
+import { cache } from "react";
 import { and, asc, eq, or, ilike } from "drizzle-orm";
 import { db } from "./db/client";
-import { collections as collectionsTable, products as productsTable } from "./db/schema";
+import { collections as collectionsTable, products as productsTable, siteSettings } from "./db/schema";
+import { estoqueNaLoja } from "./estoque";
 
 // Slug da coleção. Antes era uma lista fixa; agora a coleção é cadastro no
 // banco, e coleção nova entra sem mexer em código.
@@ -60,7 +62,16 @@ export function ordenarTamanhos<T extends { size: string }>(v: T[]): T[] {
   return [...v].sort((a, b) => pos(a.size) - pos(b.size));
 }
 
-function toProduct(row: {
+// Uma leitura por página, mesmo com várias listas de peças na mesma tela.
+const vendeSemEstoque = cache(async (): Promise<boolean> => {
+  const row = await db.query.siteSettings.findFirst({
+    where: eq(siteSettings.id, 1),
+    columns: { venderSemEstoque: true },
+  });
+  return row?.venderSemEstoque ?? false;
+});
+
+type LinhaProduto = {
   id: string;
   slug: string;
   name: string;
@@ -75,8 +86,15 @@ function toProduct(row: {
   collection: { slug: string; active: boolean };
   variants: { id: string; size: string; stock: number }[];
   images: { id: string; url: string; role: string | null; sortOrder: number }[];
-}): Product {
-  return {
+};
+
+/**
+ * Conversor de linha do banco para peça da loja. O estoque que sai daqui é o
+ * que a loja pode vender (ver lib/estoque.ts), não a contagem do painel.
+ */
+async function conversor(): Promise<(row: LinhaProduto) => Product> {
+  const semEstoque = await vendeSemEstoque();
+  return (row) => ({
     id: row.id,
     slug: row.slug,
     name: row.name,
@@ -89,9 +107,13 @@ function toProduct(row: {
     colorGroup: row.colorGroup,
     colorName: row.colorName,
     colorHex: row.colorHex,
-    variants: ordenarTamanhos(row.variants),
+    variants: ordenarTamanhos(row.variants).map((v) => ({
+      id: v.id,
+      size: v.size,
+      stock: estoqueNaLoja(v.stock, semEstoque),
+    })),
     images: [...row.images].sort((a, b) => a.sortOrder - b.sortOrder),
-  };
+  });
 }
 
 // Other active products in the same color group — the color options shown as
@@ -188,7 +210,7 @@ export async function getProductsByLine(line: ProductLine): Promise<Product[]> {
     orderBy: (p, { asc: ascOp }) => ascOp(p.createdAt),
   });
   // Never show a product without photos on the storefront.
-  return rows.map(toProduct).filter((p) => p.images.length > 0);
+  return rows.map(await conversor()).filter((p) => p.images.length > 0);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
@@ -200,7 +222,7 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
     with: { collection: true, variants: true, images: true },
   });
   if (!row || !naLoja(row)) return undefined;
-  return toProduct(row);
+  return (await conversor())(row);
 }
 
 export type ProductFilters = {
@@ -240,7 +262,7 @@ export async function getFilteredProducts(filters: ProductFilters): Promise<Prod
       return desc(p.createdAt);
     },
   });
-  return rows.filter(naLoja).map(toProduct).filter((p) => p.images.length > 0);
+  return rows.filter(naLoja).map(await conversor()).filter((p) => p.images.length > 0);
 }
 
 // Products for a list of slugs, returned IN THAT ORDER (used by AI search to
@@ -251,6 +273,7 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
     where: (p, { and, eq, inArray }) => and(eq(p.active, true), inArray(p.slug, slugs)),
     with: { collection: true, variants: true, images: true },
   });
+  const toProduct = await conversor();
   const bySlug = new Map(rows.filter(naLoja).map((r) => [r.slug, toProduct(r)]));
   return slugs
     .map((s) => bySlug.get(s))
@@ -274,6 +297,7 @@ export async function getFeaturedProducts(limit = 6): Promise<Product[]> {
     with: { collection: true, variants: true, images: true },
     orderBy: (p, { asc: ascOp }) => ascOp(p.createdAt),
   });
+  const toProduct = await conversor();
   const porColecao = new Map<string, { ordem: number; pecas: Product[] }>();
   for (const r of rows) {
     if (!naLoja(r) || r.images.length === 0) continue;

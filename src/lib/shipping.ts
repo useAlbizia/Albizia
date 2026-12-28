@@ -243,6 +243,19 @@ export function packageFor(lines: CartLine[], s: ShippingSettings): MeVolume {
   };
 }
 
+/** Dias úteis entre o pagamento e a postagem. Nunca falha: erro vira 0. */
+async function diasDePreparo(): Promise<number> {
+  try {
+    const row = await db.query.siteSettings.findFirst({
+      where: eq(siteSettings.id, 1),
+      columns: { diasPreparo: true },
+    });
+    return Math.max(0, row?.diasPreparo ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 // Live quote from Melhor Envio for one destination CEP. Returns [] on any
 // failure so the checkout can fall back gracefully — quoting must never break
 // a sale.
@@ -305,7 +318,10 @@ export async function quoteMelhorEnvio(
     }>;
     // Prazo extra por região (painel: Entrega e frete > Prazo por região),
     // somado ao prazo da transportadora no que o cliente vê.
-    const [extra, campanhas] = await Promise.all([diasExtraPara(to), campanhasAtivas()]);
+    // Os dias de preparo (painel: Conteúdo > Estoque) valem para todo pedido e
+    // somam com a região: um é a loja, o outro é a estrada.
+    const [regiao, preparo, campanhas] = await Promise.all([diasExtraPara(to), diasDePreparo(), campanhasAtivas()]);
+    const extra = regiao + preparo;
     const hoje = isoDay(new Date());
     return data
       .filter((o) => !o.error && o.price)

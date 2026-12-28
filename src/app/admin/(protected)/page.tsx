@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDashboardMetrics } from "@/lib/metrics";
+import { getDashboardMetrics, getPecasABuscar } from "@/lib/metrics";
 import { getSiteSettings } from "@/lib/settings";
 import { listRecoveryQueue } from "@/lib/recovery";
 import { brl, shortDate } from "@/lib/format";
@@ -22,6 +22,8 @@ export default async function AdminDashboardPage() {
   // Antes de contar, tira da lista quem está sem pagar há mais de 7 dias.
   await expirarPedidosAbandonados().catch(() => 0);
   const m = await getDashboardMetrics(settings.lowStockThreshold);
+  const aBuscar = await getPecasABuscar().catch(() => []);
+  const totalABuscar = aBuscar.reduce((s, p) => s + p.quantidade, 0);
   // Venda parada é a primeira coisa que alguém tem que ver ao abrir o painel:
   // é dinheiro que já estava na mesa e ainda dá para recuperar.
   const { queue } = await listRecoveryQueue().catch(() => ({ queue: [] }));
@@ -31,6 +33,22 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="mb-8 text-sm uppercase tracking-[0.3em] text-content/60">Painel</h1>
+
+      {aBuscar.length > 0 && (
+        <div className="mb-8 border border-amber-500/40 bg-amber-500/10 p-5 text-[13px] text-amber-800 dark:text-amber-300">
+          <p className="font-medium">
+            {totalABuscar === 1 ? "1 peça para buscar no fornecedor" : `${totalABuscar} peças para buscar no fornecedor`}
+          </p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {aBuscar.map((p) => (
+              <li key={`${p.productName}|${p.size}`}>
+                {p.quantidade}x {p.productName} ({p.size}), pedido {p.pedidos}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[12px] opacity-80">Sai desta lista quando o pedido é marcado como enviado.</p>
+        </div>
+      )}
 
       {queue.length > 0 && (
         <Link
@@ -92,7 +110,7 @@ export default async function AdminDashboardPage() {
           <p className="mt-1 text-[10px] leading-snug text-content/35">Sem pagamento há 7 dias, cancela sozinho.</p>
         </div>
         <div className="bg-surface p-6">
-          <p className={`text-2xl ${m.lowStockCount > 0 ? "text-red-600 dark:text-red-400" : ""}`}>
+          <p className={`text-2xl ${m.lowStockCount > 0 && !settings.venderSemEstoque ? "text-red-600 dark:text-red-400" : ""}`}>
             {m.lowStockCount}
           </p>
           <p className="mt-1 text-[12px] uppercase tracking-[0.15em] text-content/50">

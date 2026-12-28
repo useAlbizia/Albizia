@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/lib/cart-context";
+import { avisoMaximo } from "@/lib/estoque";
 import { CompreJunto } from "./CompreJunto";
 
 function money(reais: number): string {
@@ -126,7 +127,7 @@ export function CartDrawer() {
                             </button>
                           </div>
 {passou === `${item.slug}|${item.size}` && item.estoque != null && item.quantity >= item.estoque && (
-  <p className="mt-1 text-[12px] font-medium">Só temos {item.estoque} deste tamanho em estoque.</p>
+  <p className="mt-1 text-[12px] font-medium">{avisoMaximo(item.estoque)}</p>
 )}
                           <span className="text-sm text-content/70">
                             {money(item.price * item.quantity)}

@@ -18,6 +18,8 @@ export type SiteSettings = {
   shippingFlatCents: number;
   freeShippingThresholdCents: number;
   lowStockThreshold: number;
+  venderSemEstoque: boolean;
+  diasPreparo: number;
   introEnabled: boolean;
   brandSlideEnabled: boolean;
   brandSlidePosition: "first" | "last";
@@ -39,6 +41,8 @@ const DEFAULTS: SiteSettings = {
   shippingFlatCents: 0,
   freeShippingThresholdCents: 0,
   lowStockThreshold: 3,
+  venderSemEstoque: false,
+  diasPreparo: 0,
   introEnabled: true,
   brandSlideEnabled: true,
   brandSlidePosition: "last",
@@ -63,6 +67,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     shippingFlatCents: row.shippingFlatCents,
     freeShippingThresholdCents: row.freeShippingThresholdCents,
     lowStockThreshold: row.lowStockThreshold,
+    venderSemEstoque: row.venderSemEstoque,
+    diasPreparo: row.diasPreparo,
     introEnabled: row.introEnabled,
     brandSlideEnabled: row.brandSlideEnabled,
     brandSlidePosition: row.brandSlidePosition === "first" ? "first" : "last",

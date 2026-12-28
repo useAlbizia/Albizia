@@ -46,6 +46,11 @@ export async function GET(request: NextRequest) {
   }
 
   const settings = await getSiteSettings();
+  // Vendendo sem estoque, zero é o normal: o aviso que importa é o da peça a
+  // buscar, que vai no e-mail de cada pedido novo.
+  if (settings.venderSemEstoque) {
+    return NextResponse.json({ ok: true, low: 0, vendaSemEstoque: true, motivacao });
+  }
   const low = await getLowStockVariants(settings.lowStockThreshold);
 
   if (low.length === 0) {

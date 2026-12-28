@@ -13,6 +13,8 @@ import { sendOrderPaidEmails } from "@/lib/order-notify";
 import { incrementCouponUse } from "@/lib/coupons";
 import { getPaymentSettings } from "@/lib/payments";
 import { aplicarValoresMp } from "@/lib/mp-sync";
+import { getSiteSettings } from "@/lib/settings";
+import { pecasABuscar } from "@/lib/estoque";
 import type { PagamentoMp } from "@/lib/mp-valores";
 
 // Mercado Pago is the only source of truth for payment status — this
@@ -136,6 +138,11 @@ export async function POST(request: NextRequest) {
   );
 
   if (payment.status === "approved") {
+    // Falha ao ler o ajuste não pode travar a baixa do pagamento: na dúvida,
+    // segue a conta normal, que avisa se o estoque ficar negativo.
+    const venderSemEstoque = await getSiteSettings()
+      .then((s) => s.venderSemEstoque)
+      .catch(() => false);
     const justPaid = await db.transaction(async (tx) => {
       // Guard is part of the WHERE clause, not a separate check-then-act —
       // makes the "only the first approval wins" rule atomic even if two
@@ -165,6 +172,27 @@ export async function POST(request: NextRequest) {
         .where(eq(orderItems.orderId, order.id)).orderBy(asc(orderItems.productVariantId));
       for (const item of items) {
         if (!item.productVariantId) continue;
+        if (venderSemEstoque) {
+          // Só sai do estoque o que existe. O que falta fica anotado no item,
+          // para a equipe buscar, em vez de deixar o estoque negativo para sempre.
+          const [v] = await tx
+            .select({ stock: productVariants.stock })
+            .from(productVariants)
+            .where(eq(productVariants.id, item.productVariantId))
+            .for("update");
+          if (!v) continue;
+          const aBuscar = pecasABuscar(v.stock, item.quantity);
+          if (aBuscar > 0) {
+            await tx.update(orderItems).set({ aBuscar }).where(eq(orderItems.id, item.id));
+          }
+          if (aBuscar < item.quantity) {
+            await tx
+              .update(productVariants)
+              .set({ stock: sql`${productVariants.stock} - ${item.quantity - aBuscar}` })
+              .where(eq(productVariants.id, item.productVariantId));
+          }
+          continue;
+        }
         await tx
           .update(productVariants)
           .set({ stock: sql`${productVariants.stock} - ${item.quantity}` })
@@ -175,7 +203,7 @@ export async function POST(request: NextRequest) {
 
     // Estoque ficou negativo: vendeu peça que não tinha. Precisa repor ou
     // falar com o cliente antes de prometer prazo.
-    if (justPaid) {
+    if (justPaid && !venderSemEstoque) {
       const ids = order.items.map((i) => i.productVariantId).filter((v): v is string => !!v);
       if (ids.length) {
         const negativos = await db

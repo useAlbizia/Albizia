@@ -85,7 +85,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             )}
             <Header menu={menu} />
             <main className="flex-1">{children}</main>
-            <Footer settings={settings} />
+            <Footer
+              settings={{
+                companyName: settings.companyName,
+                cnpj: settings.cnpj,
+                address: settings.address,
+                contactEmail: settings.contactEmail,
+                instagram: settings.instagram,
+                facebook: settings.facebook,
+                tiktok: settings.tiktok,
+                whatsapp: settings.whatsapp,
+              }}
+            />
             <CartDrawer />
             <CookieConsent />
             <ChatWidget />
