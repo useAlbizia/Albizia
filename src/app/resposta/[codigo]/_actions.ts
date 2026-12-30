@@ -3,8 +3,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db/client";
 import { emailMensagens } from "@/lib/db/schema";
-import { emailsDaEquipe } from "@/lib/destinatarios";
-import { emailButton, emailShell, esc, sendEmail, SITE } from "@/lib/email";
 import { registrarErro } from "@/lib/erros";
 import { dentroDoLimite, quemPede } from "@/lib/limite";
 import { linkDeRespostaVale } from "@/lib/resposta-link";
@@ -16,7 +14,11 @@ const schema = z.object({
   texto: z.string().trim().min(2, "Escreva a sua resposta.").max(10000, "O texto passou de 10.000 letras. Envie em duas partes."),
 });
 
-/** Guarda a resposta na caixa de E-mails do painel e manda cópia aos sócios. */
+/**
+ * Guarda a resposta para ser lida na conversa, e só. Não manda cópia a
+ * ninguém, e a direção "conversa" fica fora de todas as pastas de E-mails do
+ * painel (ver filtroDaPasta em lib/emails.ts).
+ */
 export async function enviarResposta(codigo: string, _prev: RespostaState, fd: FormData): Promise<RespostaState> {
   if (!linkDeRespostaVale(codigo)) return { error: "Este link não está mais ativo." };
 
@@ -30,16 +32,14 @@ export async function enviarResposta(codigo: string, _prev: RespostaState, fd: F
   }
 
   const d = dados.data;
-  const assunto = `Resposta de ${d.nome}`;
   try {
     await db.insert(emailMensagens).values({
-      direcao: "in",
+      direcao: "conversa",
       deEmail: "link de resposta",
       deNome: d.nome,
-      paraEmail: "equipe",
-      assunto,
+      paraEmail: "conversa",
+      assunto: `Resposta de ${d.nome}`,
       texto: d.texto,
-      importante: true,
     });
   } catch (err) {
     await registrarErro({
@@ -52,19 +52,5 @@ export async function enviarResposta(codigo: string, _prev: RespostaState, fd: F
     return { error: "Não consegui guardar agora. Seu texto continua aqui: tente de novo em instantes.", nome, texto };
   }
 
-  // A resposta já está guardada: se a cópia falhar, ela não se perde.
-  const equipe = await emailsDaEquipe();
-  if (equipe.length > 0) {
-    await sendEmail({
-      to: equipe,
-      subject: assunto.replace(/[\r\n]+/g, " "),
-      html: emailShell(
-        "Resposta recebida",
-        `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;"><strong>${esc(d.nome)}</strong> escreveu:</p>
-        <p style="margin:0;font-size:15px;line-height:1.7;white-space:pre-line;">${esc(d.texto)}</p>
-        ${emailButton("Abrir no painel", `${SITE}/admin/emails`)}`,
-      ),
-    }).catch(() => false);
-  }
   return { ok: true };
 }

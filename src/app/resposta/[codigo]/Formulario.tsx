@@ -16,7 +16,7 @@ export function Formulario({ codigo }: { codigo: string }) {
       >
         <p className="text-lg">Resposta enviada. Obrigado!</p>
         <p className="mt-2 text-sm leading-relaxed text-content/70">
-          Ela já está guardada no painel. Lembrou de mais alguma coisa? Abra o link de novo e escreva outra vez.
+          Ela já está guardada para o Claude ler. Lembrou de mais alguma coisa? Abra o link de novo e escreva outra vez.
         </p>
       </div>
     );
