@@ -16,6 +16,7 @@ import {
 import { pendentesDe, socioPorEmail } from "@/lib/aprovacao";
 import { LancamentoAcoes } from "./LancamentoAcoes";
 import { CartaoAprovar, NovoLancamento } from "./Interativos";
+import { NovoLancamentoDesligado } from "./NovoLancamentoDesligado";
 import { ContasAPagar } from "./ContasAPagar";
 import { PagarParte } from "./PagarParte";
 import { AjustarVencimento } from "./AjustarVencimento";
@@ -47,18 +48,6 @@ function Selo({ aprovacao }: { aprovacao: string }) {
     >
       {contestado ? "contestado" : "aguardando aprovação"}
     </span>
-  );
-}
-
-function AvisoConsulta() {
-  return (
-    <div role="status" className="border border-content/20 px-5 py-4">
-      <p className="text-[15px] font-medium">Esta tela está só para consulta e para marcar o que foi pago.</p>
-      <p className="mt-1 text-[13px] leading-relaxed text-content/70">
-        Lançar, editar e excluir estão desligados enquanto a tela nova é preparada. Tudo o que já foi lançado está salvo.
-        Confira antes de confirmar um pagamento: aqui não dá para desfazer.
-      </p>
-    </div>
   );
 }
 
@@ -172,7 +161,7 @@ export default async function LancamentosPage(props: PageProps<"/admin/lancament
       </div>
 
       {soConsulta ? (
-        <AvisoConsulta />
+        <NovoLancamentoDesligado />
       ) : (
         <NovoLancamento socios={ativos} categorias={CATEGORIAS} formas={FORMAS_PAGAMENTO} hoje={hoje} />
       )}

@@ -8,4 +8,4 @@
  */
 export const LANCAMENTOS_EM_MANUTENCAO: boolean = true;
 
-export const AVISO_MANUTENCAO = "Funcionalidade em manutenção. Aguarde.";
+export const AVISO_MANUTENCAO = "Relaxa, funcionalidade em desenvolvimento.";
