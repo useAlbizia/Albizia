@@ -42,7 +42,7 @@ function Linha({ c, hoje }: { c: Conta; hoje: string }) {
           {atraso > 0 && <strong className="text-content"> · {atraso} {atraso === 1 ? "dia" : "dias"} de atraso</strong>}
         </p>
       </div>
-      <PagarParte pagadorId={c.pagadorId} pagoEm={null} hoje={hoje} rotulo={`Pagar ${brl(c.valorCents)}`} />
+      <PagarParte pagadorId={c.pagadorId} pagoEm={null} hoje={hoje} rotulo={`Paguei ${brl(c.valorCents)}`} />
     </li>
   );
 }

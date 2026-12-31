@@ -203,8 +203,9 @@ export async function criarLancamento(_prev: FinState, fd: FormData): Promise<Fi
  * pagas.
  */
 export async function registrarPagamento(pagadorId: string, data: string): Promise<{ erro?: string }> {
+  // De propósito sem a trava LANCAMENTOS_EM_MANUTENCAO: marcar "Paguei" é a
+  // única gravação liberada enquanto a tela nova não fica pronta.
   const user = await requireAdmin();
-  if (LANCAMENTOS_EM_MANUTENCAO) return { erro: AVISO_MANUTENCAO };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Data inválida." };
   if (data > isoDay(new Date())) return { erro: "A data do pagamento não pode ser no futuro." };
   const [parte] = await db.select().from(lancamentoPagadores).where(eq(lancamentoPagadores.id, pagadorId));

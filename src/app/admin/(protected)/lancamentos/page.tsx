@@ -19,7 +19,7 @@ import { CartaoAprovar, NovoLancamento } from "./Interativos";
 import { ContasAPagar } from "./ContasAPagar";
 import { PagarParte } from "./PagarParte";
 import { AjustarVencimento } from "./AjustarVencimento";
-import { AVISO_MANUTENCAO, LANCAMENTOS_EM_MANUTENCAO } from "@/lib/manutencao";
+import { LANCAMENTOS_EM_MANUTENCAO } from "@/lib/manutencao";
 
 export const dynamic = "force-dynamic";
 
@@ -50,23 +50,22 @@ function Selo({ aprovacao }: { aprovacao: string }) {
   );
 }
 
-function EmManutencao() {
+function AvisoConsulta() {
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <h1 className="text-sm uppercase tracking-[0.3em] text-content/60">Lançamentos</h1>
-      <div role="status" className="border border-content/20 px-6 py-14 text-center">
-        <p className="text-lg">{AVISO_MANUTENCAO}</p>
-        <p className="mt-3 text-[13px] leading-relaxed text-content/60">
-          Tudo o que já foi lançado está salvo. Nada foi apagado.
-        </p>
-      </div>
+    <div role="status" className="border border-content/20 px-5 py-4">
+      <p className="text-[15px] font-medium">Esta tela está só para consulta e para marcar o que foi pago.</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-content/70">
+        Lançar, editar e excluir estão desligados enquanto a tela nova é preparada. Tudo o que já foi lançado está salvo.
+        Confira antes de confirmar um pagamento: aqui não dá para desfazer.
+      </p>
     </div>
   );
 }
 
 export default async function LancamentosPage(props: PageProps<"/admin/lancamentos">) {
   const user = await requireAdmin();
-  if (LANCAMENTOS_EM_MANUTENCAO) return <EmManutencao />;
+  // Trava ligada: a tela só mostra o que existe e deixa marcar "Paguei".
+  const soConsulta = LANCAMENTOS_EM_MANUTENCAO;
   const sp = await props.searchParams;
   const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const filtro = { mes: um(sp.mes), tipo: um(sp.tipo), socioId: um(sp.socio) };
@@ -172,9 +171,13 @@ export default async function LancamentosPage(props: PageProps<"/admin/lancament
         </p>
       </div>
 
-      <NovoLancamento socios={ativos} categorias={CATEGORIAS} formas={FORMAS_PAGAMENTO} hoje={hoje} />
+      {soConsulta ? (
+        <AvisoConsulta />
+      ) : (
+        <NovoLancamento socios={ativos} categorias={CATEGORIAS} formas={FORMAS_PAGAMENTO} hoje={hoje} />
+      )}
 
-      {paraAprovar.length > 0 && (
+      {!soConsulta && paraAprovar.length > 0 && (
         <section className="flex flex-col gap-3">
           <p className="text-[11px] uppercase tracking-[0.2em] text-content/70">
             Esperando a sua aprovação ({paraAprovar.length})
@@ -376,7 +379,7 @@ export default async function LancamentosPage(props: PageProps<"/admin/lancament
                 {parcelado && completo && (
                   <details className="mt-2">
                     <summary className="btn-sec cursor-pointer list-none">
-                      Ver parcelas e pagar
+                      Ver parcelas e marcar pago
                     </summary>
                     <ul className="mt-2 flex flex-col gap-3 border-l border-content/15 pl-3 text-[12px]">
                       {linhas.map((p) => (
@@ -394,7 +397,7 @@ export default async function LancamentosPage(props: PageProps<"/admin/lancament
                                 <span className="text-content/65">
                                   {pg.socioId ? nome(pg.socioId) : "Empresa"}: {brl(pg.valorCents)}
                                 </span>
-                                <PagarParte pagadorId={pg.id} pagoEm={pg.pagoEm} hoje={hoje} rotulo="Pagar" />
+                                <PagarParte pagadorId={pg.id} pagoEm={pg.pagoEm} hoje={hoje} rotulo="Paguei" podeDesfazer={!soConsulta} />
                               </li>
                             ))}
                           </ul>
@@ -403,10 +406,12 @@ export default async function LancamentosPage(props: PageProps<"/admin/lancament
                     </ul>
                   </details>
                 )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {l.grupoId && completo && <AjustarVencimento grupoId={l.grupoId} atual={linhas[0].data} />}
-                  <LancamentoAcoes id={l.id} parcelado={!!l.grupoId} descricao={l.descricao} />
-                </div>
+                {!soConsulta && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {l.grupoId && completo && <AjustarVencimento grupoId={l.grupoId} atual={linhas[0].data} />}
+                    <LancamentoAcoes id={l.id} parcelado={!!l.grupoId} descricao={l.descricao} />
+                  </div>
+                )}
               </li>,
             ];
           })}

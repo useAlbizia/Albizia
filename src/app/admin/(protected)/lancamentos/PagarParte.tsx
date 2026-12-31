@@ -14,12 +14,14 @@ export function PagarParte({
   pagoEm,
   hoje,
   rotulo,
+  podeDesfazer = true,
 }: {
   pagadorId: string;
   pagoEm: string | null;
   hoje: string;
   /** "Pagar R$ 75,00", para o botão dizer o valor. */
   rotulo: string;
+  podeDesfazer?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const [data, setData] = useState(hoje);
@@ -30,16 +32,18 @@ export function PagarParte({
     return (
       <span className="flex items-center gap-2 text-[12px] text-content/60">
         <span>✓ pago em {dataBr(pagoEm)}</span>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            if (confirm("Desfazer este pagamento? Ele volta para Contas a pagar.")) start(() => desfazerPagamento(pagadorId));
-          }}
-          className="btn-sec min-h-0! px-2.5! py-1! text-[11px]!"
-        >
-          desfazer
-        </button>
+        {podeDesfazer && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (confirm("Desfazer este pagamento? Ele volta para Contas a pagar.")) start(() => desfazerPagamento(pagadorId));
+            }}
+            className="btn-sec min-h-0! px-2.5! py-1! text-[11px]!"
+          >
+            desfazer
+          </button>
+        )}
       </span>
     );
   }
